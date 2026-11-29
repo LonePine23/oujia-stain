@@ -309,7 +309,6 @@ ol.steps li.step-head:first-child { border-top: none; margin-top: 0; padding-top
   opacity: .9; box-shadow: 0 6px 22px rgba(0,0,0,.5);
   outline: 1px solid var(--accent); border-radius: 10px;
 }
-.reorder-hint { font-size: 12px; color: var(--muted); margin: -2px 0 8px; }
 .stars { display: flex; gap: 3px; }
 .stars button { border: none; background: none; padding: 2px; font-size: 24px; line-height: 1; color: #2e5478; }
 .stars button:hover { background: none; }
@@ -583,8 +582,6 @@ html.pd-margin-credit .pd-measure .pd-foot { display: none; }
   <!-- Forgot password: send the reset email -->
   <div class="authcard" id="pane-forgot" hidden>
     <h3>Reset your password</h3>
-    <p class="hint" style="margin-bottom:14px">We'll email you a link. Opening it brings you back
-      here and lets you set a new password.</p>
     <div id="forgot-msg"></div>
     <form id="form-forgot">
       <div class="field">
@@ -648,7 +645,7 @@ html.pd-margin-credit .pd-measure .pd-foot { display: none; }
       <!-- Paste-to-parse -->
       <div class="field" id="paste-block">
         <label for="paste">Paste a recipe (from a website, a message, anywhere)</label>
-        <textarea id="paste" rows="7" placeholder="Paste the whole messy lot here — title, ingredients, method — and press Parse. You'll get a chance to check it before saving."></textarea>
+        <textarea id="paste" rows="7" placeholder="Paste a recipe here."></textarea>
         <div class="row" style="margin-top:8px">
           <button class="primary" id="btn-parse" type="button" style="flex:0 0 auto">Parse it</button>
           <button class="ghost" id="btn-skip-parse" type="button" style="flex:0 0 auto">Skip — I'll type it myself</button>
@@ -673,7 +670,6 @@ html.pd-margin-credit .pd-measure .pd-foot { display: none; }
 
         <div class="field">
           <label>Ingredients</label>
-          <p class="reorder-hint">Drag the ⠿ handle to reorder, or focus it and press ↑ / ↓. A section heading applies to everything below it.</p>
           <div id="ing-list"></div>
           <div class="row" style="margin-top:2px">
             <button type="button" id="btn-add-ing" style="flex:0 0 auto">+ Add ingredient</button>
@@ -683,7 +679,6 @@ html.pd-margin-credit .pd-measure .pd-foot { display: none; }
 
         <div class="field">
           <label>Method</label>
-          <p class="reorder-hint">Drag a step by its number to move it. Splitting a step in two: add a new one, then drag it into place. A method heading applies to every step below it.</p>
           <div id="step-list"></div>
           <div class="row" style="margin-top:2px">
             <button type="button" id="btn-add-step" style="flex:0 0 auto">+ Add step</button>
@@ -713,9 +708,6 @@ html.pd-margin-credit .pd-measure .pd-foot { display: none; }
           </div>
           <input type="file" id="file-input" accept="image/*" hidden>
           <input id="ed-img-url" placeholder="…or paste an image URL" style="margin-top:8px">
-          <p class="hint">Uploads are shrunk in your browser before they're sent — a full-size photo and a
-            small thumbnail, roughly 250&nbsp;KB and 40&nbsp;KB. That keeps you comfortably inside
-            Supabase's free 1&nbsp;GB storage limit.</p>
         </div>
 
         <div class="row">
@@ -779,9 +771,6 @@ html.pd-margin-credit .pd-measure .pd-foot { display: none; }
       <h3 style="margin:0;flex:1">Categories</h3>
       <button class="ghost" id="cats-close">Done</button>
     </div>
-    <p class="hint" style="margin:6px 0 16px">Edit a name and tap Save to fix a typo.
-      Renaming to a name that already exists merges the two. Deleting a category
-      only takes the label off — the recipes themselves are kept.</p>
     <div id="cats-list"></div>
   </div>
 </div>
@@ -2091,10 +2080,6 @@ function hasImperial(r) {
    still points at the right step. */
 const isStepHeading = s => !!s && typeof s === 'object' && typeof s.heading === 'string';
 
-/** Does this recipe use tablespoons? (For the 15 ml vs 20 ml reminder.) */
-function usesTablespoons(r) {
-  return (r.ingredients || []).some(x => /\b(tbsp|tbs|tablespoons?)\b/i.test(`${x.amount || ''} ${x.item || ''}`));
-}
 
 
 /* ===========================================================================
@@ -2495,7 +2480,6 @@ async function openDetail(id) {
       <button data-u="original" class="${unitMode === 'original' ? 'on' : ''}">As written</button>
       <button data-u="metric"   class="${unitMode === 'metric'   ? 'on' : ''}">Metric</button>
     </span>` : '';
-  const showSpoonNote = convertible && unitMode === 'metric' && usesTablespoons(r);
 
   $('#view-detail').innerHTML = `
     ${src ? `<img class="hero" src="${esc(src)}" alt="">` : ''}
@@ -2528,12 +2512,6 @@ async function openDetail(id) {
             return `<li>${amt ? `<b>${renderConv(amt)}</b> ` : ''}${renderConv(viewItem(x))}</li>`;
           }).join('') || '<li style="color:var(--muted)">None listed</li>'}
         </ul>
-        ${showSpoonNote ? `<p class="hint" style="margin-top:10px">Cups and spoons are left
-          as written. If this is an American recipe, mind the tablespoons: theirs is
-          15 ml, an Australian one is 20 ml. Use 3 teaspoons for each.</p>` : ''}
-        ${factor !== 1 ? `<p class="hint" style="margin-top:10px">Amounts without a number
-          — "a pinch", "to taste" — are shown unchanged. Cooking times usually don't
-          scale linearly either; use your judgement.</p>` : ''}
       </div>
       <div>
         <div class="sec-head">
@@ -2675,7 +2653,7 @@ function isEditorDirty() {
 /** True if it's fine to leave the editor: nothing changed, or you said so. */
 function confirmLeaveEditor() {
   if (!isEditorDirty()) return true;
-  return window.confirm('Leave without saving? Your changes to this recipe will be lost.');
+  return window.confirm('Leave without saving?');
 }
 
 function fillEditor() {
@@ -3064,7 +3042,7 @@ function renderCatPicker() {
   const chosen = categories.filter(c => draft.categoryIds.has(c.id));
   box.innerHTML = chosen.map(c =>
     `<button type="button" class="chip on" data-id="${c.id}" aria-label="Remove ${esc(c.name)}">${esc(c.name)}<span class="x" aria-hidden="true">×</span></button>`
-  ).join('') || '<span class="hint">None yet — type below to find or add one.</span>';
+  ).join('');
   box.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
     draft.categoryIds.delete(b.dataset.id);
     renderCatPicker();
@@ -3556,7 +3534,7 @@ function recipeCount(catId) {
 function renderCatsPanel() {
   const box = $('#cats-list');
   if (!categories.length) {
-    box.innerHTML = '<p class="hint">No categories yet. Add them from the recipe editor.</p>';
+    box.innerHTML = '<p class="hint">No categories yet.</p>';
     return;
   }
   box.innerHTML = '';
@@ -3732,14 +3710,8 @@ async function startApp() {
         <p style="margin:18px 0"><button class="primary" id="btn-retry">Try again</button></p>
         <p class="hint" style="max-width:420px;margin:0 auto">${
           skew
-            ? `This one is Supabase's own doing — its login service and its database
-               service briefly disagreed about the time, so a perfectly good token
-               got refused. Nothing is wrong with your recipes. Tapping "Try again"
-               almost always sorts it.`
-            : `If this mentions a missing table, re-run yummers-schema.sql in the
-               Supabase SQL editor. If it mentions the network, check your
-               connection. If the project has been idle for over a week, Supabase
-               may have paused it — restore it from the dashboard.`
+            ? `A Supabase timing hiccup. Your recipes are fine.`
+            : `Not opened in a week? Supabase may have paused the project — restore it from the dashboard.`
         }</p>
       </div>`;
     $('#btn-retry').addEventListener('click', startApp);
