@@ -531,8 +531,8 @@ dialog h2 { margin-top: 0; }
   <section class="view" id="view-history" hidden>
     <h1>History</h1>
     <div class="seg" role="tablist" aria-label="Project">
-      <button type="button" role="tab" data-proj="thought" aria-selected="true">Thoughts</button>
-      <button type="button" role="tab" data-proj="word" aria-selected="false">Words</button>
+      <button type="button" role="tab" data-proj="word" aria-selected="true">Words</button>
+      <button type="button" role="tab" data-proj="thought" aria-selected="false">Thoughts</button>
     </div>
     <p id="hist-summary" class="muted"></p>
     <div class="legend" aria-hidden="true">
@@ -821,7 +821,7 @@ const state = {
   user: null,
   clips: { thought: new Map(), word: new Map() }, // day → row
   statement: { text: '', words: [], ignored: [], isPlaceholder: true },
-  histProject: 'thought',
+  histProject: 'word', // History opens on Words
   openFortnights: new Set(),
   renderedDay: null,
   hiddenAt: 0,
