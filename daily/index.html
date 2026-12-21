@@ -40,17 +40,18 @@
    COLOURS AND BASICS
    ===================================================================== */
 :root {
-  --bg: #001021;          /* deep blue base (shared with Yummers) */
-  --bg-raised: #06192f;   /* cards */
-  --bg-high: #0c2442;     /* inputs, pressed things */
-  --line: rgba(243, 237, 228, 0.11);
-  --text: #f3ede4;        /* warm cream */
-  --muted: #a7b5c8;
-  --faint: #6a7d97;
-  --accent: #ff8a7a;      /* warm coral — Daily's own accent (Yummers uses orange) */
-  --accent-soft: rgba(255, 138, 122, 0.16);
-  --accent-ink: #001021;  /* text on top of the accent */
-  --warn-bg: #f3ede4;     /* warnings use a cream panel with dark text */
+  /* Palette from the REC icon: #001021 night, #003965 blue, #FF0000 record red */
+  --bg: #001021;          /* base */
+  --bg-raised: #00213f;   /* cards: halfway between the base and the icon blue */
+  --bg-high: #003965;     /* inputs, secondary buttons, selected things: the icon blue */
+  --line: rgba(120, 170, 225, 0.16);
+  --text: #f4f1ea;        /* soft white */
+  --muted: #a9bad0;
+  --faint: #6f86a3;
+  --accent: #ff0000;      /* record red: ticks, filled days, main buttons */
+  --accent-soft: rgba(255, 0, 0, 0.15);
+  --accent-ink: #001021;  /* text on top of red (4.8:1 contrast) */
+  --warn-bg: #f4f1ea;     /* warnings use a cream panel with dark text */
   --warn-ink: #1a1208;
   --radius: 18px;
   --ui: "PP Neue Montreal", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -104,8 +105,9 @@ button { cursor: pointer; }
   transition: opacity .4s;
 }
 .status.is-error {
-  color: var(--accent-ink); background: var(--accent); padding: 6px 12px 7px; border-radius: 999px;
+  color: var(--warn-ink); background: var(--warn-bg); padding: 6px 12px 7px; border-radius: 999px;
 }
+.status.is-error::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-right: 7px; vertical-align: 2px; }
 .status.is-quiet { opacity: 0; }
 
 .pretend {
@@ -190,7 +192,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 .banner strong { font-weight: 700; }
 .banner .btn { min-height: 38px; padding: 6px 14px; margin-top: 8px; background: var(--warn-ink); color: var(--warn-bg); border: 0; }
 .note-box {
-  border-left: 3px solid var(--accent); background: var(--accent-soft);
+  border-left: 3px solid var(--accent); background: var(--bg-high);
   padding: 12px 14px; border-radius: 0 12px 12px 0; margin: 0 0 16px; font-size: 15.5px;
 }
 
@@ -222,7 +224,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 .tick-circle svg { width: 28px; height: 28px; color: var(--accent); opacity: 0.35; }
 .tick-text strong { display: block; font-size: 18px; }
 .tick-text span { display: block; font-size: 14.5px; color: var(--muted); }
-.tick[aria-pressed="true"] { border-color: rgba(255, 138, 122, 0.5); background: var(--accent-soft); }
+.tick[aria-pressed="true"] { border-color: var(--accent); background: var(--bg-high); }
 .tick[aria-pressed="true"] .tick-circle { background: var(--accent); }
 .tick[aria-pressed="true"] .tick-circle svg { color: var(--accent-ink); opacity: 1; }
 .tick:active .tick-circle { transform: scale(0.93); }
@@ -250,12 +252,12 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
    FILM MODE (full-screen word)
    ===================================================================== */
 .film {
-  position: fixed; inset: 0; z-index: 100; background: #000814;
+  position: fixed; inset: 0; z-index: 100; background: #000a16;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: calc(var(--safe-top) + 20px) calc(var(--safe-right) + 4vw) calc(var(--safe-bottom) + 20px) calc(var(--safe-left) + 4vw);
   cursor: pointer; user-select: none; -webkit-user-select: none;
 }
-.film-meta { position: absolute; top: calc(var(--safe-top) + 16px); left: 0; right: 0; text-align: center; color: #44566f; font-family: var(--pixel); font-size: 24px; letter-spacing: 0.08em; text-transform: uppercase; }
+.film-meta { position: absolute; top: calc(var(--safe-top) + 16px); left: 0; right: 0; text-align: center; color: #4d6788; font-family: var(--pixel); font-size: 24px; letter-spacing: 0.08em; text-transform: uppercase; }
 .film-word {
   display: inline-block; white-space: nowrap;
   font-family: var(--display); font-weight: 400;
@@ -349,6 +351,12 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chips code { background: var(--bg-high); color: var(--text); border-radius: 8px; padding: 2px 8px; font-size: 15px; font-family: var(--ui); }
 .chips .small { margin-right: 8px; }
+
+/* Reminders page */
+h3.sub { font-family: var(--display); font-weight: 400; font-size: 20px; margin: 22px 0 6px; }
+.push-state { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-bottom: 12px; }
+.push-state .lamp { width: 12px; height: 12px; border-radius: 50%; background: var(--faint); flex: none; }
+.push-state.on .lamp { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 
 /* Prompts page */
 .prompt-card {
@@ -551,7 +559,7 @@ dialog h2 { margin-top: 0; }
     <h1>More</h1>
     <div class="rows">
       <a href="#statement"><span>Statement<br><small id="more-st"></small></span><span class="chev">›</span></a>
-      <a href="#reminders"><span>Calendar reminders<br><small>Make .ics files for Apple Calendar</small></span><span class="chev">›</span></a>
+      <a href="#reminders"><span>Reminders<br><small>Phone notifications and calendar files</small></span><span class="chev">›</span></a>
     </div>
 
     <h2>Backup</h2>
@@ -603,21 +611,29 @@ dialog h2 { margin-top: 0; }
        ============================================================== -->
   <section class="view" id="view-reminders" hidden>
     <a class="back" href="#more">‹ More</a>
-    <h1>Calendar reminders</h1>
-    <div class="note-box">
-      <strong>These are one-way, static files.</strong> Once imported, your calendar doesn't know what you've filmed, so the evening nudge arrives even on days you've already filmed. If you change your statement or these times, download the file again and re-import it (see the setup guide).
-    </div>
+    <h1>Reminders</h1>
     <div class="btn-row" style="gap:12px">
       <label class="field" style="flex:1 1 140px"><span>Morning reminder</span><input type="time" id="rem-am" value="08:00"></label>
       <label class="field" style="flex:1 1 140px"><span>Evening nudge</span><input type="time" id="rem-pm" value="20:00"></label>
     </div>
-    <p class="muted small">Each event lasts 15 minutes, shows as "free", and has an alert at the event time. All events are in Melbourne time.</p>
+    <p class="muted small" style="margin-top:-4px">Melbourne time. Used by both the notifications and the calendar files.</p>
 
-    <h2>Thoughts</h2>
+    <h2>Phone notifications</h2>
+    <p class="muted small">At your morning time: today's word and a reminder to film a thought. At your evening time: a nudge only for what you haven't ticked in Daily yet. If everything's filmed, no nudge. They can arrive up to 5 minutes late.</p>
+    <div id="push-panel"></div>
+    <p class="msg" id="push-msg" role="status"></p>
+
+    <h2>Calendar files</h2>
+    <div class="note-box">
+      <strong>A backup option. These are one-way, static files.</strong> Once imported, your calendar doesn't know what you've filmed, so the evening nudge arrives even on days you've already filmed. If you change your statement or the times, download the file again and re-import it (see the setup guide).
+    </div>
+    <p class="muted small">Each event lasts 15 minutes, shows as "free", and has an alert at the event time.</p>
+
+    <h3 class="sub">Thoughts</h3>
     <p class="muted small">Two repeating events, every day from 1 January to 31 December 2027: "Film today's thought" and "Still unfilmed? Today's thought".</p>
     <button class="btn primary block" type="button" id="ics-thoughts">Download Thoughts reminders (.ics)</button>
 
-    <h2>Words</h2>
+    <h3 class="sub">Words</h3>
     <div id="rem-banners"></div>
     <p class="muted small">730 single events, two per day, each titled with that day's word, e.g. <span id="rem-example"></span>.</p>
     <button class="btn primary block" type="button" id="ics-words">Download Words reminders (.ics)</button>
@@ -1608,12 +1624,166 @@ function renderReminders() {
   const w = wordFor(47);
   $('#rem-example').textContent = `\u201cFilm word 47: '${w ?? '…'}'\u201d`;
   $('#rem-banners').innerHTML = statementBanners();
+  refreshPush();
 }
 for (const id of ['#rem-am', '#rem-pm']) {
-  $(id).addEventListener('change', () => {
+  $(id).addEventListener('change', async () => {
     try { localStorage.setItem('daily.reminderTimes', JSON.stringify(remTimes())); } catch (_) {}
+    if (pushSub) {
+      const { am, pm } = remTimes();
+      const { error } = await sb.from('daily_push_subscriptions').update({ morning_time: am.slice(0, 5), evening_time: pm.slice(0, 5) }).eq('endpoint', pushSub.endpoint);
+      pushMsg(error ? 'Couldn\u2019t save the new time for notifications: ' + error.message : 'Notification times updated.', !!error);
+    }
   });
 }
+
+
+/* =====================================================================
+   PHONE NOTIFICATIONS (Web Push)
+   Your phone gives Daily a private "push address". The app saves it in
+   Supabase, and the daily-push function sends to it at your times.
+   On iPhone this only works in the home-screen app (iOS 16.4 or later).
+   ===================================================================== */
+const PUSH_SUPPORTED = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let pushSub = null;   // this device's subscription, if any
+let pushKey = null;   // the function's public key
+let pushBusy = false;
+
+function pushMsg(text, isError = false) {
+  const m = $('#push-msg');
+  m.className = 'msg' + (isError ? ' error' : '');
+  m.textContent = text || '';
+}
+const swReady = () => Promise.race([
+  navigator.serviceWorker.ready,
+  new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
+]);
+function b64urlToBytes(s) {
+  const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+async function fetchPushKey() {
+  if (pushKey) return pushKey;
+  const { data, error } = await sb.functions.invoke('daily-push', { body: { action: 'config' } });
+  if (error || !data?.publicKey) {
+    let detail = error?.message || 'no key returned';
+    try { const body = await error?.context?.json?.(); if (body?.error) detail = body.error; } catch (_) {}
+    throw new Error(`Couldn\u2019t reach the notification function (${detail}). Has Step 8 of the setup guide been done?`);
+  }
+  return (pushKey = data.publicKey);
+}
+
+function renderPush(stateName) {
+  const p = $('#push-panel');
+  const off = (text) => `<div class="push-state"><span class="lamp"></span>${text}</div>`;
+  if (stateName === 'ios-browser') {
+    p.innerHTML = off('Open Daily from your home-screen icon') +
+      '<p class="muted small">iPhone only allows notifications for web apps added to the home screen. Add Daily to your home screen (setup guide, Step 6), open it from there, and come back to this page.</p>';
+  } else if (stateName === 'unsupported') {
+    p.innerHTML = off('Not available in this browser') + '<p class="muted small">Use the home-screen app on your iPhone instead.</p>';
+  } else if (stateName === 'denied') {
+    p.innerHTML = off('Notifications are blocked for Daily') +
+      '<p class="muted small">' + (IS_IOS ? 'On your iPhone, go to Settings, then Notifications, then Daily, and turn on Allow Notifications. Then come back here.' : 'Allow notifications for geordie.lol in your browser settings, then reload.') + '</p>';
+  } else if (stateName === 'on') {
+    p.innerHTML = `<div class="push-state on"><span class="lamp"></span>On for this device</div>
+      <div class="btn-row"><button class="btn primary" type="button" id="push-test">Send a test</button>
+      <button class="btn ghost" type="button" id="push-off">Turn off</button></div>`;
+  } else {
+    p.innerHTML = off('Off on this device') + '<button class="btn primary block" type="button" id="push-on">Turn on notifications</button>';
+  }
+}
+
+async function refreshPush() {
+  if (!PUSH_SUPPORTED) return renderPush(IS_IOS && !IS_STANDALONE ? 'ios-browser' : 'unsupported');
+  if (Notification.permission === 'denied') return renderPush('denied');
+  const reg = await swReady();
+  if (!reg) { renderPush('unsupported'); return pushMsg('The offline helper (service worker) isn\u2019t running. Reload the app and try again.', true); }
+  pushSub = await reg.pushManager.getSubscription();
+  if (pushSub) {
+    // Use the times saved for this device, so phone and page agree.
+    const { data } = await sb.from('daily_push_subscriptions').select('morning_time, evening_time').eq('endpoint', pushSub.endpoint).maybeSingle();
+    if (data) {
+      if (document.activeElement?.id !== 'rem-am') $('#rem-am').value = data.morning_time;
+      if (document.activeElement?.id !== 'rem-pm') $('#rem-pm').value = data.evening_time;
+    } else {
+      await savePushSub(); // subscribed on the phone but missing in Supabase: put it back
+    }
+  }
+  renderPush(pushSub ? 'on' : 'off');
+  if (!pushSub) fetchPushKey().catch(() => {}); // fetch ahead, so "Turn on" works in one tap
+}
+
+async function savePushSub() {
+  const j = pushSub.toJSON();
+  const { am, pm } = remTimes();
+  const { error } = await sb.from('daily_push_subscriptions').upsert({
+    user_id: state.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth,
+    device_label: IS_IOS ? 'iPhone' : (navigator.userAgentData?.platform || 'Browser'),
+    morning_time: am.slice(0, 5), evening_time: pm.slice(0, 5),
+  }, { onConflict: 'endpoint' });
+  if (error) throw new Error('Couldn\u2019t save this device in Supabase: ' + error.message + ' (has schema-notifications.sql been run?)');
+}
+
+async function pushOn() {
+  if (pushBusy) return; pushBusy = true;
+  try {
+    // Ask permission first, straight from the tap (iPhone insists on that).
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { renderPush(perm === 'denied' ? 'denied' : 'off'); return pushMsg('Notifications weren\u2019t allowed.', true); }
+    pushMsg('Turning on…');
+    const key = await fetchPushKey();
+    const reg = await swReady();
+    const existing = await reg.pushManager.getSubscription();
+    if (existing) await existing.unsubscribe();
+    pushSub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) });
+    await savePushSub();
+    renderPush('on');
+    pushMsg('Notifications are on. Tap \u201cSend a test\u201d to check one arrives.');
+  } catch (err) {
+    console.error(err);
+    pushMsg(err.message || String(err), true);
+    refreshPush();
+  } finally { pushBusy = false; }
+}
+
+async function pushOff() {
+  if (pushBusy || !pushSub) return; pushBusy = true;
+  try {
+    const { error } = await sb.from('daily_push_subscriptions').delete().eq('endpoint', pushSub.endpoint);
+    if (error) throw new Error('Couldn\u2019t remove this device from Supabase: ' + error.message);
+    await pushSub.unsubscribe();
+    pushSub = null;
+    renderPush('off');
+    pushMsg('Notifications are off for this device.');
+  } catch (err) { pushMsg(err.message || String(err), true); }
+  finally { pushBusy = false; }
+}
+
+async function pushTest() {
+  if (pushBusy) return; pushBusy = true;
+  pushMsg('Sending…');
+  try {
+    const { data, error } = await sb.functions.invoke('daily-push', { body: { action: 'test' } });
+    if (error) {
+      let detail = error.message;
+      try { const body = await error.context?.json?.(); if (body?.error) detail = body.error; } catch (_) {}
+      throw new Error('Test failed: ' + detail);
+    }
+    const results = data?.results || [];
+    const good = results.filter((r) => r.status >= 200 && r.status < 300).length;
+    if (good === results.length) pushMsg(`Sent to ${good} device${good === 1 ? '' : 's'}. It should arrive within a few seconds.`);
+    else pushMsg('Some sends failed: ' + results.map((r) => `${r.device || 'device'} ${r.status} ${r.detail || ''}`).join('; '), true);
+  } catch (err) { pushMsg(err.message || String(err), true); }
+  finally { pushBusy = false; }
+}
+
+$('#push-panel').addEventListener('click', (e) => {
+  if (e.target.closest('#push-on')) pushOn();
+  else if (e.target.closest('#push-off')) pushOff();
+  else if (e.target.closest('#push-test')) pushTest();
+});
 $('#ics-thoughts').addEventListener('click', () => {
   download('daily-thoughts.ics', buildThoughtsIcs(), 'text/calendar;charset=utf-8');
 });
@@ -1823,7 +1993,7 @@ window.addEventListener('online', () => { if (failed.size) retryFailed(); });
    START UP
    ===================================================================== */
 async function init() {
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker not registered', err));
   }
   if (PRETEND_DATE) {

@@ -6,7 +6,7 @@
    When you change index.html you don't need to touch this file: the page is
    fetched fresh whenever you're online. If you change the icons, fonts or
    manifest, bump the version number below so phones pick up the new ones. */
-const VERSION = 'daily-shell-v1';
+const VERSION = 'daily-shell-v3';
 const SHELL = [
   './',
   './manifest.json',
@@ -76,5 +76,39 @@ self.addEventListener('fetch', (event) => {
       return res;
     }).catch(() => null);
     return cached || (await network) || Response.error();
+  })());
+});
+
+
+/* ---------------------------------------------------------------------
+   Phone notifications: show what the daily-push function sends,
+   and open Daily when you tap one.
+   --------------------------------------------------------------------- */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data ? event.data.text() : '' }; }
+  const scope = self.registration.scope;
+  event.waitUntil(self.registration.showNotification(data.title || 'Daily', {
+    body: data.body || '',
+    icon: new URL('icons/icon-192.png', scope).href,
+    badge: new URL('icons/icon-192.png', scope).href,
+    tag: data.tag || 'daily',
+    data: { url: new URL(data.url || './#today', scope).href },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || self.registration.scope;
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of open) {
+      if (client.url.startsWith(self.registration.scope)) {
+        await client.focus();
+        if ('navigate' in client) client.navigate(url).catch(() => {});
+        return;
+      }
+    }
+    await self.clients.openWindow(url);
   })());
 });
