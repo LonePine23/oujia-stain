@@ -1,0 +1,1865 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily</title>
+<meta name="description" content="A private tracker for two daily video projects.">
+<meta name="robots" content="noindex, nofollow">
+
+<!-- Home-screen app (PWA) settings, including the iPhone-specific ones -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#001021">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+<!-- Fonts (Pangram Pangram, served from daily/fonts/):
+     PP Neue Bit = logo and counters, PP Editorial New = the big word and headings,
+     PP Neue Montreal = everything else -->
+<link rel="preload" href="fonts/PPNeueMontreal-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/PPNeueBit-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/PPEditorialNew-Regular.woff2" as="font" type="font/woff2" crossorigin>
+
+<style>
+/* =====================================================================
+   FONTS
+   ===================================================================== */
+@font-face { font-family: "PP Neue Montreal"; src: url("fonts/PPNeueMontreal-Regular.woff2") format("woff2"); font-weight: 100 499; font-style: normal; font-display: swap; }
+/* Medium is used for anything bold (there's no heavier file, so no fake bolding) */
+@font-face { font-family: "PP Neue Montreal"; src: url("fonts/PPNeueMontreal-Medium.woff2") format("woff2"); font-weight: 500 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "PP Editorial New"; src: url("fonts/PPEditorialNew-Regular.woff2") format("woff2"); font-weight: 100 699; font-style: normal; font-display: swap; }
+@font-face { font-family: "PP Editorial New"; src: url("fonts/PPEditorialNew-Heavy.woff2") format("woff2"); font-weight: 700 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "PP Editorial New"; src: url("fonts/PPEditorialNew-Italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "PP Neue Bit"; src: url("fonts/PPNeueBit-Bold.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+
+/* =====================================================================
+   COLOURS AND BASICS
+   ===================================================================== */
+:root {
+  --bg: #001021;          /* deep blue base (shared with Yummers) */
+  --bg-raised: #06192f;   /* cards */
+  --bg-high: #0c2442;     /* inputs, pressed things */
+  --line: rgba(243, 237, 228, 0.11);
+  --text: #f3ede4;        /* warm cream */
+  --muted: #a7b5c8;
+  --faint: #6a7d97;
+  --accent: #ff8a7a;      /* warm coral — Daily's own accent (Yummers uses orange) */
+  --accent-soft: rgba(255, 138, 122, 0.16);
+  --accent-ink: #001021;  /* text on top of the accent */
+  --warn-bg: #f3ede4;     /* warnings use a cream panel with dark text */
+  --warn-ink: #1a1208;
+  --radius: 18px;
+  --ui: "PP Neue Montreal", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "PP Editorial New", Georgia, "Times New Roman", serif;
+  --pixel: "PP Neue Bit", ui-monospace, "SF Mono", Menlo, monospace; /* caps are half the font size, so set it big */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ui);
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+a { color: var(--accent); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* =====================================================================
+   LAYOUT: top bar, main column, bottom tab bar
+   ===================================================================== */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + 20px) 10px calc(var(--safe-left) + 20px);
+  background: rgba(0, 16, 33, 0.92);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-family: var(--pixel); font-weight: 700; font-size: 36px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text); text-decoration: none;
+}
+.brand .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); margin-bottom: 2px; }
+.status {
+  font-family: var(--pixel); font-size: 22px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted); background: none; border: 0; padding: 6px 2px;
+  transition: opacity .4s;
+}
+.status.is-error {
+  color: var(--accent-ink); background: var(--accent); padding: 6px 12px 7px; border-radius: 999px;
+}
+.status.is-quiet { opacity: 0; }
+
+.pretend {
+  background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; text-align: center;
+  padding: 6px 16px;
+}
+
+main {
+  max-width: 640px; margin: 0 auto;
+  padding: 18px calc(var(--safe-right) + 18px) calc(var(--safe-bottom) + 104px) calc(var(--safe-left) + 18px);
+}
+body.signed-out main { padding-bottom: calc(var(--safe-bottom) + 40px); }
+
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 6px calc(var(--safe-right) + 8px) calc(var(--safe-bottom) + 6px) calc(var(--safe-left) + 8px);
+  background: rgba(0, 16, 33, 0.95);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+}
+.tabbar a {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 0; font-size: 12.5px; color: var(--faint); text-decoration: none;
+}
+.tabbar a svg { width: 24px; height: 24px; }
+.tabbar a[aria-current="page"] { color: var(--text); }
+.tabbar a[aria-current="page"] svg { color: var(--accent); }
+@media (min-width: 900px) {
+  .tabbar { max-width: 640px; margin: 0 auto; border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; }
+}
+
+/* =====================================================================
+   COMMON BITS
+   ===================================================================== */
+h1 { font-family: var(--display); font-weight: 800; font-size: 38px; line-height: 1.1; letter-spacing: -0.01em; margin: 4px 0 16px; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.2; margin: 28px 0 10px; }
+p { margin: 0 0 12px; }
+.eyebrow { color: var(--muted); font-size: 15px; margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 14.5px; }
+.card {
+  background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px; margin: 0 0 16px;
+}
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.card-label { font-family: var(--pixel); font-size: 24px; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.card-meta { font-family: var(--pixel); font-size: 22px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); text-align: right; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 18px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--bg-high); color: var(--text);
+  font-weight: 700; text-decoration: none;
+}
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.ghost { background: transparent; }
+.btn.block { width: 100%; }
+.btn[disabled] { opacity: 0.45; pointer-events: none; }
+.btn svg { width: 20px; height: 20px; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-row .btn { flex: 1 1 140px; }
+.linkbtn { background: none; border: 0; color: var(--accent); padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
+.back { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; font-size: 15px; padding: 4px 0; margin-bottom: 6px; }
+
+label.field { display: block; margin: 0 0 14px; }
+label.field > span { display: block; font-size: 14.5px; color: var(--muted); margin-bottom: 6px; }
+input[type="text"], input[type="email"], input[type="password"], input[type="time"], textarea {
+  width: 100%; font-size: 17px; /* 16px+ stops iPhone zooming in */
+  background: var(--bg-high); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; color: var(--text);
+}
+textarea { resize: vertical; min-height: 84px; line-height: 1.45; }
+input::placeholder, textarea::placeholder { color: var(--faint); }
+input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+.banner {
+  background: var(--warn-bg); color: var(--warn-ink); border-radius: 14px;
+  padding: 12px 14px; margin: 0 0 14px; font-size: 15.5px;
+}
+.banner strong { font-weight: 700; }
+.banner .btn { min-height: 38px; padding: 6px 14px; margin-top: 8px; background: var(--warn-ink); color: var(--warn-bg); border: 0; }
+.note-box {
+  border-left: 3px solid var(--accent); background: var(--accent-soft);
+  padding: 12px 14px; border-radius: 0 12px 12px 0; margin: 0 0 16px; font-size: 15.5px;
+}
+
+/* =====================================================================
+   TODAY
+   ===================================================================== */
+.today-head { margin: 6px 0 18px; }
+.today-head h1 { margin: 6px 0 0; font-family: var(--pixel); font-weight: 700; font-size: 52px; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; }
+
+.bigword-wrap { padding: 18px 0 14px; min-height: 104px; display: flex; align-items: center; }
+.bigword {
+  display: inline-block; white-space: nowrap;
+  font-family: var(--display); font-weight: 400;
+  line-height: 1.05; letter-spacing: -0.02em; color: var(--text);
+}
+.bigword.is-missing { color: var(--faint); font-style: italic; }
+
+/* The big "filmed" tick button */
+.tick {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  background: transparent; border: 1px solid var(--line); border-radius: 16px;
+  padding: 12px 14px; text-align: left; min-height: 76px;
+}
+.tick-circle {
+  flex: none; width: 52px; height: 52px; border-radius: 50%;
+  border: 2.5px solid var(--accent); display: grid; place-items: center;
+  transition: background .15s, transform .15s;
+}
+.tick-circle svg { width: 28px; height: 28px; color: var(--accent); opacity: 0.35; }
+.tick-text strong { display: block; font-size: 18px; }
+.tick-text span { display: block; font-size: 14.5px; color: var(--muted); }
+.tick[aria-pressed="true"] { border-color: rgba(255, 138, 122, 0.5); background: var(--accent-soft); }
+.tick[aria-pressed="true"] .tick-circle { background: var(--accent); }
+.tick[aria-pressed="true"] .tick-circle svg { color: var(--accent-ink); opacity: 1; }
+.tick:active .tick-circle { transform: scale(0.93); }
+.tick[disabled] { opacity: 0.5; pointer-events: none; }
+
+.card-actions { display: grid; gap: 10px; margin-top: 4px; }
+
+.sofar {
+  margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px;
+}
+.sofar summary { cursor: pointer; color: var(--muted); font-size: 15px; list-style: none; display: flex; justify-content: space-between; }
+.sofar summary::-webkit-details-marker { display: none; }
+.sofar summary::after { content: "Show"; color: var(--accent); }
+.sofar[open] summary::after { content: "Hide"; }
+.sofar-text {
+  margin-top: 10px; max-height: 220px; overflow-y: auto;
+  font-family: var(--display); font-size: 19px; line-height: 1.6;
+  overscroll-behavior: contain;
+}
+.sofar-text .w.missed { color: var(--faint); text-decoration: underline dotted; text-underline-offset: 4px; }
+.sofar-text .w.current { background: var(--accent); color: var(--accent-ink); border-radius: 6px; padding: 0 5px; }
+.sofar-hint { font-size: 13.5px; color: var(--faint); margin: 8px 0 0; }
+
+/* =====================================================================
+   FILM MODE (full-screen word)
+   ===================================================================== */
+.film {
+  position: fixed; inset: 0; z-index: 100; background: #000814;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(var(--safe-top) + 20px) calc(var(--safe-right) + 4vw) calc(var(--safe-bottom) + 20px) calc(var(--safe-left) + 4vw);
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.film-meta { position: absolute; top: calc(var(--safe-top) + 16px); left: 0; right: 0; text-align: center; color: #44566f; font-family: var(--pixel); font-size: 24px; letter-spacing: 0.08em; text-transform: uppercase; }
+.film-word {
+  display: inline-block; white-space: nowrap;
+  font-family: var(--display); font-weight: 400;
+  color: #fbf6ee; line-height: 1; letter-spacing: -0.02em;
+}
+.film-hint { position: absolute; bottom: calc(var(--safe-bottom) + 18px); left: 0; right: 0; text-align: center; color: #34465e; font-size: 14px; }
+
+/* =====================================================================
+   HISTORY GRID
+   ===================================================================== */
+.seg {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+  background: var(--bg-raised); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 14px;
+}
+.seg button { border: 0; background: transparent; border-radius: 10px; padding: 10px; font-weight: 700; color: var(--muted); }
+.seg button[aria-selected="true"] { background: var(--bg-high); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); margin: 4px 0 16px; }
+.legend i { display: inline-block; width: 13px; height: 13px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+.legend .l-filmed { background: var(--accent); }
+.legend .l-missed { border: 1.5px solid var(--faint); }
+.legend .l-future { background: rgba(243, 237, 228, 0.05); }
+
+.year { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 16px; }
+@media (min-width: 560px) { .year { grid-template-columns: repeat(3, 1fr); } }
+.month h3 { font-family: var(--display); font-weight: 400; font-size: 18px; margin: 0 0 6px; }
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.month-grid .wd { font-size: 10px; color: var(--faint); text-align: center; }
+.cell {
+  aspect-ratio: 1; border-radius: 5px; border: 0; padding: 0;
+  font-size: 10px; line-height: 1; display: grid; place-items: center;
+  background: rgba(243, 237, 228, 0.045); color: var(--faint);
+}
+.cell.missed { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); color: var(--muted); }
+.cell.filmed { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.cell.today { box-shadow: 0 0 0 2px var(--text); }
+.cell.blank { background: none; pointer-events: none; }
+
+/* =====================================================================
+   FORTNIGHTS
+   ===================================================================== */
+.fn { background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 10px; }
+.fn summary { list-style: none; cursor: pointer; padding: 14px 16px; }
+.fn summary::-webkit-details-marker { display: none; }
+.fn-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.fn-title { font-family: var(--display); font-weight: 400; font-size: 21px; }
+.fn-count { font-size: 15px; color: var(--muted); white-space: nowrap; }
+.fn-count strong { color: var(--text); }
+.fn-dates { font-size: 14.5px; color: var(--muted); }
+.fn-dots { display: flex; gap: 4px; margin-top: 10px; }
+.fn-dots i { flex: 1; height: 6px; border-radius: 3px; background: rgba(243, 237, 228, 0.07); }
+.fn-dots i.filmed { background: var(--accent); }
+.fn-dots i.missed { background: rgba(243, 237, 228, 0.22); }
+.fn.is-future { opacity: 0.6; }
+.fn-list { list-style: none; margin: 0; padding: 0 8px 8px; }
+.fn-list button {
+  width: 100%; display: grid; grid-template-columns: 26px 82px 1fr; gap: 8px; align-items: center;
+  background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 8px; text-align: left;
+}
+.fn-list .mark { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+.fn-list .mark.filmed { background: var(--accent); color: var(--accent-ink); }
+.fn-list .mark.missed { box-shadow: inset 0 0 0 1.5px var(--faint); }
+.fn-list .mark.future { background: rgba(243, 237, 228, 0.06); }
+.fn-list .mark svg { width: 13px; height: 13px; }
+.fn-list .d { color: var(--muted); font-size: 15px; }
+.fn-list .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fn-list .t.empty { color: var(--faint); }
+.fn-foot { padding: 4px 16px 14px; }
+
+/* =====================================================================
+   MORE / SETTINGS LISTS
+   ===================================================================== */
+.rows { background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 18px; }
+.rows > a, .rows > button {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
+  padding: 16px; background: none; border: 0; border-top: 1px solid var(--line);
+  color: var(--text); text-decoration: none; text-align: left; min-height: 56px;
+}
+.rows > :first-child { border-top: 0; }
+.rows small { color: var(--muted); font-size: 14.5px; }
+.rows .chev { color: var(--faint); }
+.page-foot { margin-top: 40px; display: flex; justify-content: space-between; align-items: center; color: var(--faint); font-size: 13.5px; }
+.discreet { color: var(--faint); opacity: 0.55; padding: 10px; margin: -10px; text-decoration: none; }
+.discreet svg { width: 16px; height: 16px; vertical-align: middle; }
+
+/* Statement page */
+.count { font-size: 16px; margin: -4px 0 12px; }
+.count.ok { color: #9fe0b5; }
+.count.bad { color: var(--accent); font-weight: 700; }
+#st-text { min-height: 260px; font-size: 17px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chips code { background: var(--bg-high); color: var(--text); border-radius: 8px; padding: 2px 8px; font-size: 15px; font-family: var(--ui); }
+.chips .small { margin-right: 8px; }
+
+/* Prompts page */
+.prompt-card {
+  min-height: 46vh; display: flex; align-items: center;
+  font-family: var(--display); font-style: italic; font-size: clamp(30px, 8vw, 42px); line-height: 1.2; font-weight: 400;
+  letter-spacing: -0.01em; padding: 10px 2px 24px;
+}
+
+/* Sign in */
+.auth { max-width: 380px; margin: 9vh auto 0; }
+.auth .brand { font-size: 64px; margin-bottom: 10px; gap: 14px; }
+.auth .brand .dot { width: 18px; height: 18px; animation: rec 1.6s steps(1) infinite; }
+@keyframes rec { 50% { opacity: 0.15; } }
+@media (prefers-reduced-motion: reduce) { .auth .brand .dot { animation: none; } }
+.auth .tag { color: var(--muted); margin-bottom: 28px; }
+.msg { min-height: 24px; color: var(--muted); font-size: 15.5px; margin-top: 10px; }
+.msg.error { color: var(--accent); }
+
+/* =====================================================================
+   DAY EDITOR (bottom sheet) and DIALOGS
+   ===================================================================== */
+.sheet-back {
+  position: fixed; inset: 0; z-index: 60; background: rgba(0, 4, 10, 0.6);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet {
+  width: 100%; max-width: 640px; max-height: 90dvh; overflow-y: auto;
+  background: var(--bg-raised); border: 1px solid var(--line); border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  padding: 10px calc(var(--safe-right) + 18px) calc(var(--safe-bottom) + 18px) calc(var(--safe-left) + 18px);
+  animation: up .2s ease-out;
+}
+@keyframes up { from { transform: translateY(30px); opacity: 0; } }
+.sheet-grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sheet-head h2 { margin: 4px 0 2px; }
+.iconbtn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg-high); display: grid; place-items: center; flex: none; }
+.iconbtn svg { width: 20px; height: 20px; }
+
+dialog {
+  border: 1px solid var(--line); border-radius: 20px; background: var(--bg-raised); color: var(--text);
+  padding: 20px; width: min(92vw, 480px); max-height: 80dvh;
+}
+dialog::backdrop { background: rgba(0, 4, 10, 0.65); }
+dialog h2 { margin-top: 0; }
+.dlg-body { max-height: 50dvh; overflow-y: auto; margin-bottom: 16px; font-size: 16px; }
+.dlg-body ul { padding-left: 20px; margin: 8px 0; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 92px); transform: translateX(-50%);
+  z-index: 90; max-width: min(92vw, 520px);
+  background: var(--text); color: var(--bg); border-radius: 14px; padding: 12px 16px; font-size: 15.5px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.spinner { text-align: center; color: var(--muted); padding: 22vh 0; }
+</style>
+</head>
+
+<body class="signed-out">
+
+<!-- ================================================================
+     TOP BAR
+     ================================================================ -->
+<header class="topbar">
+  <a class="brand" href="#today" aria-label="Daily — go to Today"><span class="dot" aria-hidden="true"></span>Daily</a>
+  <button class="status is-quiet" id="status" type="button" aria-live="polite"></button>
+</header>
+<div class="pretend" id="pretend" hidden></div>
+
+<main id="main">
+
+  <!-- Loading -->
+  <section class="view" id="view-loading"><p class="spinner">Loading…</p></section>
+
+  <!-- Config / connection problems -->
+  <section class="view" id="view-problem" hidden>
+    <h1 id="problem-title">Something's not right</h1>
+    <p id="problem-text" class="muted"></p>
+    <button class="btn primary" id="problem-retry" type="button">Try again</button>
+  </section>
+
+  <!-- Sign in -->
+  <section class="view" id="view-signin" hidden>
+    <div class="auth">
+      <div class="brand"><span class="dot" aria-hidden="true"></span>Daily</div>
+      <p class="tag">One thought. One word. Every day.</p>
+      <form id="signin-form" novalidate>
+        <label class="field"><span>Email</span>
+          <input type="email" id="signin-email" autocomplete="username" inputmode="email" required></label>
+        <label class="field"><span>Password</span>
+          <input type="password" id="signin-password" autocomplete="current-password" required></label>
+        <button class="btn primary block" type="submit" id="signin-btn">Sign in</button>
+      </form>
+      <button class="linkbtn" type="button" id="forgot-btn">Forgot password?</button>
+      <p class="msg" id="signin-msg" role="status"></p>
+    </div>
+  </section>
+
+  <!-- Set a new password (after clicking the reset link in your email) -->
+  <section class="view" id="view-recovery" hidden>
+    <div class="auth">
+      <h1>Choose a new password</h1>
+      <form id="recovery-form" novalidate>
+        <label class="field"><span>New password</span>
+          <input type="password" id="new-pass-1" autocomplete="new-password" minlength="6" required></label>
+        <label class="field"><span>Type it again</span>
+          <input type="password" id="new-pass-2" autocomplete="new-password" minlength="6" required></label>
+        <button class="btn primary block" type="submit">Save new password</button>
+      </form>
+      <p class="msg" id="recovery-msg" role="status"></p>
+    </div>
+  </section>
+
+  <!-- Save-problem banner (shown on any page when a write fails) -->
+  <div class="banner" id="save-banner" hidden role="alert"></div>
+
+  <!-- ==============================================================
+       TODAY
+       ============================================================== -->
+  <section class="view" id="view-today" hidden>
+    <div id="today-banners"></div>
+    <div class="today-head">
+      <p class="eyebrow" id="today-date"></p>
+      <h1 id="today-dayof"></h1>
+    </div>
+
+    <article class="card" id="card-words">
+      <div class="card-head">
+        <span class="card-label">Words</span>
+        <span class="card-meta" id="w-meta"></span>
+      </div>
+      <div class="bigword-wrap" id="w-wrap"><span class="bigword" id="w-word"></span></div>
+      <div class="card-actions">
+        <button class="tick" type="button" id="w-tick" aria-pressed="false">
+          <span class="tick-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <span class="tick-text"><strong></strong><span></span></span>
+        </button>
+        <button class="btn" type="button" id="w-film">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/></svg>
+          Film mode
+        </button>
+      </div>
+      <details class="sofar" id="w-sofar">
+        <summary><span id="w-sofar-label">Statement so far</span></summary>
+        <div class="sofar-text" id="w-sofar-text"></div>
+        <p class="sofar-hint">Highlighted: today. Dotted: not filmed yet.</p>
+      </details>
+    </article>
+
+    <article class="card" id="card-thoughts">
+      <div class="card-head">
+        <span class="card-label">Thoughts</span>
+        <span class="card-meta" id="t-meta"></span>
+      </div>
+      <div class="card-actions" style="margin-top:10px">
+        <button class="tick" type="button" id="t-tick" aria-pressed="false">
+          <span class="tick-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <span class="tick-text"><strong></strong><span></span></span>
+        </button>
+      </div>
+      <label class="field" style="margin-top:14px"><span>Title (optional)</span>
+        <input type="text" id="t-title" maxlength="140" placeholder="A few words to find it later"></label>
+      <label class="field" style="margin-bottom:0"><span>Note (optional)</span>
+        <textarea id="t-note" rows="3" maxlength="2000" placeholder="What it was about"></textarea></label>
+    </article>
+  </section>
+
+  <!-- ==============================================================
+       HISTORY
+       ============================================================== -->
+  <section class="view" id="view-history" hidden>
+    <h1>History</h1>
+    <div class="seg" role="tablist" aria-label="Project">
+      <button type="button" role="tab" data-proj="thought" aria-selected="true">Thoughts</button>
+      <button type="button" role="tab" data-proj="word" aria-selected="false">Words</button>
+    </div>
+    <p id="hist-summary" class="muted"></p>
+    <div class="legend" aria-hidden="true">
+      <span><i class="l-filmed"></i>Filmed</span>
+      <span><i class="l-missed"></i>Not filmed</span>
+      <span><i class="l-future"></i>To come</span>
+    </div>
+    <div class="year" id="hist-year"></div>
+  </section>
+
+  <!-- ==============================================================
+       FORTNIGHTS (thoughts)
+       ============================================================== -->
+  <section class="view" id="view-fortnights" hidden>
+    <h1>Fortnights</h1>
+    <p class="muted small">Your thought clips in montage-sized batches. Tap a day to edit it.</p>
+    <div id="fn-list"></div>
+  </section>
+
+  <!-- ==============================================================
+       MORE
+       ============================================================== -->
+  <section class="view" id="view-more" hidden>
+    <h1>More</h1>
+    <div class="rows">
+      <a href="#statement"><span>Statement<br><small id="more-st"></small></span><span class="chev">›</span></a>
+      <a href="#reminders"><span>Calendar reminders<br><small>Make .ics files for Apple Calendar</small></span><span class="chev">›</span></a>
+    </div>
+
+    <h2>Backup</h2>
+    <p class="muted small">Your data lives in Supabase. A backup file is a copy you keep yourself.</p>
+    <div class="btn-row" style="margin-bottom:18px">
+      <button class="btn" type="button" id="export-btn">Export (.json)</button>
+      <button class="btn" type="button" id="import-btn">Import (.json)</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
+
+    <div id="test-clear" hidden>
+      <h2>Before you start</h2>
+      <p class="muted small">Until 1 January 2027 you can wipe any ticks and notes you made while testing. This button disappears once the year begins.</p>
+      <button class="btn" type="button" id="clear-btn" style="margin-bottom:18px">Clear test data</button>
+    </div>
+
+    <button class="btn ghost block" type="button" id="signout-btn">Sign out</button>
+
+    <div class="page-foot">
+      <span id="more-user"></span>
+      <!-- The question bank, tucked away -->
+      <a href="#prompts" class="discreet" aria-label="Thought prompts" title="Prompts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>
+      </a>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       STATEMENT SETTINGS
+       ============================================================== -->
+  <section class="view" id="view-statement" hidden>
+    <a class="back" href="#more">‹ More</a>
+    <h1>Statement</h1>
+    <p class="muted small">Paste your 365-word statement. It's split wherever there's a space or line break, so <em>don't</em> and <em>well-being</em> are one word each, and punctuation stays stuck to its word. Day 1 gets word 1, day 365 gets word 365.</p>
+    <div id="st-banners"></div>
+    <label class="field"><span class="visually-hidden">Statement text</span>
+      <textarea id="st-text" spellcheck="true" autocapitalize="sentences"></textarea></label>
+    <p class="count" id="st-count" aria-live="polite"></p>
+    <div id="st-ignored"></div>
+    <p class="muted small" id="st-preview"></p>
+    <div class="btn-row">
+      <button class="btn primary" type="button" id="st-save" disabled>Save statement</button>
+      <button class="btn ghost" type="button" id="st-revert" disabled>Undo changes</button>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       REMINDERS (.ics)
+       ============================================================== -->
+  <section class="view" id="view-reminders" hidden>
+    <a class="back" href="#more">‹ More</a>
+    <h1>Calendar reminders</h1>
+    <div class="note-box">
+      <strong>These are one-way, static files.</strong> Once imported, your calendar doesn't know what you've filmed, so the evening nudge arrives even on days you've already filmed. If you change your statement or these times, download the file again and re-import it (see the setup guide).
+    </div>
+    <div class="btn-row" style="gap:12px">
+      <label class="field" style="flex:1 1 140px"><span>Morning reminder</span><input type="time" id="rem-am" value="08:00"></label>
+      <label class="field" style="flex:1 1 140px"><span>Evening nudge</span><input type="time" id="rem-pm" value="20:00"></label>
+    </div>
+    <p class="muted small">Each event lasts 15 minutes, shows as "free", and has an alert at the event time. All events are in Melbourne time.</p>
+
+    <h2>Thoughts</h2>
+    <p class="muted small">Two repeating events, every day from 1 January to 31 December 2027: "Film today's thought" and "Still unfilmed? Today's thought".</p>
+    <button class="btn primary block" type="button" id="ics-thoughts">Download Thoughts reminders (.ics)</button>
+
+    <h2>Words</h2>
+    <div id="rem-banners"></div>
+    <p class="muted small">730 single events, two per day, each titled with that day's word, e.g. <span id="rem-example"></span>.</p>
+    <button class="btn primary block" type="button" id="ics-words">Download Words reminders (.ics)</button>
+  </section>
+
+  <!-- ==============================================================
+       PROMPTS (question bank — only reachable from the More footer)
+       ============================================================== -->
+  <section class="view" id="view-prompts" hidden>
+    <a class="back" href="#more">‹ More</a>
+    <div class="prompt-card" id="prompt-text" aria-live="polite"></div>
+    <button class="btn primary block" type="button" id="prompt-next">Another</button>
+  </section>
+
+</main>
+
+<!-- ================================================================
+     BOTTOM TABS
+     ================================================================ -->
+<nav class="tabbar" id="tabbar" hidden aria-label="Main">
+  <a href="#today" data-tab="today">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>Today</a>
+  <a href="#history" data-tab="history">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>History</a>
+  <a href="#fortnights" data-tab="fortnights">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Fortnights</a>
+  <a href="#more" data-tab="more">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/></svg>More</a>
+</nav>
+
+<!-- Film mode overlay -->
+<div class="film" id="film" hidden role="dialog" aria-label="Film mode">
+  <div class="film-meta" id="film-meta"></div>
+  <span class="film-word" id="film-word"></span>
+  <div class="film-hint">Tap anywhere to close</div>
+</div>
+
+<!-- Day editor sheet -->
+<div class="sheet-back" id="sheet-back" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet"></div>
+</div>
+
+<!-- Confirm dialog -->
+<dialog id="dlg">
+  <h2 id="dlg-title"></h2>
+  <div class="dlg-body" id="dlg-body"></div>
+  <div class="btn-row">
+    <button class="btn ghost" type="button" id="dlg-cancel">Cancel</button>
+    <button class="btn primary" type="button" id="dlg-ok">OK</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<!-- Supabase library (version pinned so the offline cache stays valid) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   ▼▼▼  CONFIG — PASTE YOUR SUPABASE DETAILS HERE  ▼▼▼
+   Use the SAME two values that are in your Yummers index.html.
+   (Supabase dashboard → Project Settings → API.)
+   ===================================================================== */
+const CONFIG = {
+  SUPABASE_URL: 'https://pqxsypligyshciolijof.supabase.co',   // looks like https://abcdefgh.supabase.co
+  SUPABASE_ANON_KEY: 'sb_publishable_L6GKs_gctA5uMyosoldNpA_4QRse5Lm', // the long "anon public" (or "publishable") key
+
+  // You shouldn't need to change anything below this line.
+  SITE_URL: 'https://geordie.lol/daily/', // where password-reset emails send you back to
+  START_DATE: '2027-01-01',
+  DAYS: 365,
+  TIMEZONE: 'Australia/Melbourne',
+};
+/* ▲▲▲  END OF CONFIG  ▲▲▲ */
+
+
+/* =====================================================================
+   SMALL HELPERS
+   ===================================================================== */
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function toast(text, ms = 3200) {
+  const t = $('#toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => { t.hidden = true; }, ms);
+}
+
+/** A friendlier confirm(): resolves true (OK) or false (Cancel). */
+function ask(title, html, okLabel = 'OK', cancelLabel = 'Cancel') {
+  const dlg = $('#dlg');
+  $('#dlg-title').textContent = title;
+  $('#dlg-body').innerHTML = html;
+  $('#dlg-ok').textContent = okLabel;
+  $('#dlg-cancel').textContent = cancelLabel;
+  $('#dlg-cancel').hidden = cancelLabel === null;
+  return new Promise((resolve) => {
+    const done = (v) => { dlg.close(); $('#dlg-ok').onclick = $('#dlg-cancel').onclick = null; dlg.oncancel = null; resolve(v); };
+    $('#dlg-ok').onclick = () => done(true);
+    $('#dlg-cancel').onclick = () => done(false);
+    dlg.oncancel = (e) => { e.preventDefault(); done(false); };
+    dlg.showModal();
+  });
+}
+
+
+/* =====================================================================
+   DATES — everything is a 'YYYY-MM-DD' string in Melbourne time.
+   Maths is done on UTC midnights so daylight saving never shifts a day.
+   ===================================================================== */
+const DAY_MS = 86400000;
+const pad2 = (n) => String(n).padStart(2, '0');
+const isoToUTC = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const utcToIso = (ms) => { const d = new Date(ms); return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`; };
+const addDays = (iso, n) => utcToIso(isoToUTC(iso) + n * DAY_MS);
+const dayIndex = (iso) => Math.round((isoToUTC(iso) - isoToUTC(CONFIG.START_DATE)) / DAY_MS) + 1; // 1 Jan 2027 → 1
+const isoOfIndex = (n) => addDays(CONFIG.START_DATE, n - 1);
+const END_DATE = isoOfIndex(CONFIG.DAYS);
+
+function melbourneToday() {
+  const parts = new Intl.DateTimeFormat('en-AU', { timeZone: CONFIG.TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const get = (t) => parts.find((p) => p.type === t).value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/* Testing helper: add ?date=2027-03-15 to the address to pretend it's that day.
+   Ticks and notes you make while pretending ARE saved for real. */
+const PRETEND_DATE = (() => {
+  const p = new URLSearchParams(location.search).get('date') || '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(p) ? p : null;
+})();
+const today = () => PRETEND_DATE || melbourneToday();
+
+const fmt = (iso, opts) => new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', ...opts }).format(new Date(isoToUTC(iso)));
+const fmtLong = (iso) => fmt(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '');
+const fmtMed = (iso) => fmt(iso, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+const fmtShort = (iso) => fmt(iso, { day: 'numeric', month: 'short' });
+
+
+/* =====================================================================
+   STATEMENT — splitting text into words
+   ===================================================================== */
+function parseStatement(text) {
+  const tokens = String(text).split(/\s+/).filter(Boolean);
+  const words = [];
+  const ignored = []; // tokens with no letters or numbers, e.g. a standalone "—"
+  for (const tok of tokens) {
+    if (/[\p{L}\p{N}]/u.test(tok)) words.push(tok);
+    else ignored.push({ token: tok, afterWord: words.length });
+  }
+  return { words, ignored };
+}
+
+/* Placeholder: 365 words of lorem ipsum, in sentences, until you paste your own. */
+const PLACEHOLDER = (() => {
+  const src = ('lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore ' +
+    'magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat ' +
+    'duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur excepteur sint ' +
+    'occaecat cupidatat non proident sunt in culpa qui officia deserunt mollit anim id est laborum').split(' ');
+  const lengths = [11, 8, 14, 9, 12, 7, 13, 10];
+  const out = [];
+  let inSentence = 0, li = 0;
+  for (let i = 0; i < 365; i++) {
+    let w = src[i % src.length];
+    if (inSentence === 0) w = w[0].toUpperCase() + w.slice(1);
+    inSentence++;
+    if (inSentence >= lengths[li % lengths.length] || i === 364) { w += '.'; inSentence = 0; li++; }
+    out.push(w);
+  }
+  return out.join(' ');
+})();
+
+
+/* =====================================================================
+   APP STATE
+   ===================================================================== */
+const state = {
+  user: null,
+  clips: { thought: new Map(), word: new Map() }, // day → row
+  statement: { text: '', words: [], ignored: [], isPlaceholder: true },
+  histProject: 'thought',
+  openFortnights: new Set(),
+  renderedDay: null,
+  hiddenAt: 0,
+  recovering: false,
+};
+
+function setStatement(text, isPlaceholder) {
+  const p = parseStatement(text);
+  state.statement = { text, words: p.words, ignored: p.ignored, isPlaceholder };
+}
+const wordFor = (n) => state.statement.words[n - 1] ?? null;
+const clip = (project, day) => state.clips[project].get(day) || null;
+const isFilmed = (project, day) => !!clip(project, day)?.filmed;
+
+
+/* =====================================================================
+   SUPABASE — sign in, load, save
+   ===================================================================== */
+let sb = null;
+const CONFIGURED = !CONFIG.SUPABASE_URL.includes('PASTE_') && !CONFIG.SUPABASE_ANON_KEY.includes('PASTE_');
+const URL_HASH = new URLSearchParams(location.hash.slice(1));
+const RECOVERY_IN_URL = URL_HASH.get('type') === 'recovery';
+const AUTH_ERROR_IN_URL = URL_HASH.get('error_description');
+
+async function loadAll() {
+  // Clips (fetched in pages of 1000, though a full year is only 730 rows)
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('daily_clips').select('*').order('day').range(from, from + 999);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  const { data: st, error: stErr } = await sb.from('daily_statement').select('*').maybeSingle();
+  if (stErr) throw stErr;
+
+  state.clips = { thought: new Map(), word: new Map() };
+  for (const r of rows) if (state.clips[r.project]) state.clips[r.project].set(r.day, r);
+  if (st && st.statement_text && st.statement_text.trim()) setStatement(st.statement_text, false);
+  else setStatement(PLACEHOLDER, true);
+}
+
+/* ---- Saving -------------------------------------------------------------
+   Every change is written straight away. Only the fields that changed are
+   sent, so your phone and laptop don't overwrite each other's notes.
+   Writes for the same day go one after another (never out of order).
+   If a write fails it's kept here and the "Not saved" banner appears;
+   tapping Retry sends it again. Nothing is queued across app restarts.   */
+const writeChains = new Map(); // key → promise
+const failed = new Map();      // key → payload that didn't save
+let inflight = 0;
+let lastError = '';
+let savedFlashTimer = null;
+
+function enqueueWrite(key, payload) {
+  const run = async () => {
+    const merged = { ...(failed.get(key) || {}), ...payload };
+    failed.delete(key);
+    inflight++; updateSaveStatus();
+    try {
+      const { error } = await sb.from('daily_clips').upsert(merged, { onConflict: 'user_id,project,day' });
+      if (error) throw error;
+    } catch (err) {
+      failed.set(key, merged);
+      lastError = (err && err.message) || String(err);
+      console.error('Save failed', err);
+    } finally {
+      inflight--; updateSaveStatus(true);
+    }
+  };
+  const chain = (writeChains.get(key) || Promise.resolve()).then(run);
+  writeChains.set(key, chain);
+  return chain;
+}
+
+function saveClip(project, day, fields) {
+  const n = dayIndex(day);
+  if (n < 1 || n > CONFIG.DAYS) return;
+  const prev = clip(project, day) || { project, day, filmed: false, title: '', note: '', word_text: null, word_number: project === 'word' ? n : null };
+  state.clips[project].set(day, { ...prev, ...fields });
+  const payload = { user_id: state.user.id, project, day, ...fields };
+  if (project === 'word') payload.word_number = n;
+  return enqueueWrite(`${project}|${day}`, payload);
+}
+
+function setFilmed(project, day, filmed) {
+  const fields = { filmed };
+  if (project === 'word') fields.word_text = filmed ? wordFor(dayIndex(day)) : null; // remember what you actually said
+  saveClip(project, day, fields);
+  renderCurrent();
+}
+
+function retryFailed() {
+  for (const [key, p] of failed) enqueueWrite(key, { user_id: p.user_id, project: p.project, day: p.day });
+}
+
+function updateSaveStatus(justFinished) {
+  const el = $('#status');
+  const banner = $('#save-banner');
+  el.classList.remove('is-error', 'is-quiet');
+  clearTimeout(savedFlashTimer);
+  if (failed.size) {
+    el.textContent = 'Not saved — retry';
+    el.classList.add('is-error');
+    const offline = navigator.onLine === false;
+    banner.innerHTML = `<strong>${failed.size === 1 ? 'A change wasn\u2019t' : failed.size + ' changes weren\u2019t'} saved.</strong> ` +
+      (offline ? 'You seem to be offline. ' : '') +
+      `It's still showing on this screen, but it isn't in Supabase yet. Check your connection, then retry.` +
+      `<br><small>${esc(lastError)}</small><br><button class="btn" type="button" data-retry>Retry now</button>`;
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+    if (inflight) el.textContent = 'Saving…';
+    else if (justFinished) {
+      el.textContent = 'Saved';
+      savedFlashTimer = setTimeout(() => el.classList.add('is-quiet'), 1600);
+    } else el.classList.add('is-quiet');
+  }
+}
+$('#status').addEventListener('click', () => { if (failed.size) retryFailed(); });
+$('#save-banner').addEventListener('click', (e) => { if (e.target.closest('[data-retry]')) retryFailed(); });
+window.addEventListener('beforeunload', (e) => { if (failed.size || inflight || textTimers.size) { flushAllText(); e.preventDefault(); e.returnValue = ''; } });
+
+/* ---- Text fields (title / note): save 0.7s after you stop typing, or when you leave the field */
+const textTimers = new Map(); // key → { timer, fn }
+function scheduleText(project, day, field, value) {
+  const key = `${project}|${day}|${field}`;
+  const existing = clip(project, day);
+  state.clips[project].set(day, { ...(existing || { project, day, filmed: false, title: '', note: '', word_text: null, word_number: project === 'word' ? dayIndex(day) : null }), [field]: value });
+  clearTimeout(textTimers.get(key)?.timer);
+  const fn = () => { textTimers.delete(key); saveClip(project, day, { [field]: value }); };
+  textTimers.set(key, { timer: setTimeout(fn, 700), fn });
+}
+function flushAllText() {
+  for (const { timer, fn } of [...textTimers.values()]) { clearTimeout(timer); fn(); }
+}
+
+
+/* =====================================================================
+   VIEWS AND ROUTING (#today, #history, …)
+   ===================================================================== */
+const ROUTES = ['today', 'history', 'fortnights', 'more', 'statement', 'reminders', 'prompts'];
+const TAB_FOR = { statement: 'more', reminders: 'more', prompts: 'more' };
+let currentRoute = null;
+
+function showView(name) {
+  $$('.view').forEach((v) => { v.hidden = v.id !== `view-${name}`; });
+  const signedIn = ROUTES.includes(name);
+  document.body.classList.toggle('signed-out', !signedIn);
+  $('#tabbar').hidden = !signedIn;
+  if (!signedIn) $('#save-banner').hidden = true;
+}
+
+function route() {
+  if (!state.user || state.recovering) return;
+  let r = location.hash.replace(/^#/, '');
+  if (!ROUTES.includes(r)) r = 'today';
+  const changed = r !== currentRoute;
+  currentRoute = r;
+  showView(r);
+  $$('#tabbar a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === (TAB_FOR[r] || r)));
+  $$('#tabbar a').forEach((a) => { if (a.hasAttribute('aria-current')) a.setAttribute('aria-current', 'page'); });
+  renderCurrent(changed);
+  if (changed) window.scrollTo(0, 0);
+  updateSaveStatus();
+}
+window.addEventListener('hashchange', route);
+
+function renderCurrent(entering = false) {
+  state.renderedDay = today();
+  const r = currentRoute;
+  if (r === 'today') renderToday();
+  else if (r === 'history') renderHistory();
+  else if (r === 'fortnights') renderFortnights(entering);
+  else if (r === 'more') renderMore();
+  else if (r === 'statement') { if (entering) loadStatementEditor(); }
+  else if (r === 'reminders') renderReminders();
+  else if (r === 'prompts') { if (entering) nextPrompt(); }
+}
+
+function showProblem(title, text, retry) {
+  showView('problem');
+  $('#problem-title').textContent = title;
+  $('#problem-text').innerHTML = text;
+  $('#problem-retry').hidden = !retry;
+  $('#problem-retry').onclick = retry || null;
+}
+
+
+/* =====================================================================
+   TODAY
+   ===================================================================== */
+function tickLabels(btn, filmed, enabled, whenOff) {
+  btn.setAttribute('aria-pressed', String(filmed));
+  btn.disabled = !enabled;
+  $('strong', btn).textContent = filmed ? 'Filmed' : 'Not filmed yet';
+  $('.tick-text span', btn).textContent = !enabled ? whenOff : (filmed ? 'Tap to undo' : 'Tap once it\u2019s filmed');
+}
+
+/** Make a single word as big as it can be inside a box. */
+function fitWord(el, maxW, maxH, maxPx) {
+  el.style.fontSize = '100px';
+  const w = el.scrollWidth || 1, h = el.scrollHeight || 1;
+  el.style.fontSize = Math.max(14, Math.min(maxPx, 100 * Math.min(maxW / w, maxH / h))) + 'px';
+}
+
+function todayInfo() {
+  const t = today();
+  const idx = dayIndex(t);
+  const before = idx < 1, after = idx > CONFIG.DAYS;
+  const shown = before ? 1 : after ? CONFIG.DAYS : idx; // day number to display
+  return { t, idx, before, after, inYear: !before && !after, shown, shownDay: isoOfIndex(shown) };
+}
+
+function statementBanners() {
+  const out = [];
+  const n = state.statement.words.length;
+  if (state.statement.isPlaceholder) out.push(`<div class="banner"><strong>Placeholder statement.</strong> You're seeing lorem ipsum until you paste your real statement. <a href="#statement" style="color:inherit">Paste it now</a>.</div>`);
+  else if (n !== CONFIG.DAYS) out.push(`<div class="banner"><strong>Your statement has ${n} words, not ${CONFIG.DAYS}.</strong> ${n < CONFIG.DAYS ? 'Some days will have no word.' : 'The last ' + (n - CONFIG.DAYS) + ' won\u2019t be used.'} <a href="#statement" style="color:inherit">Fix it</a>.</div>`);
+  return out.join('');
+}
+
+function renderToday() {
+  const info = todayInfo();
+  const banners = [];
+  if (info.before) {
+    const days = 1 - info.idx;
+    banners.push(`<div class="note-box">Starts <strong>${fmtLong(CONFIG.START_DATE)}</strong> — ${days} ${days === 1 ? 'day' : 'days'} to go. Below is a preview of day 1.</div>`);
+  }
+  if (info.after) banners.push(`<div class="note-box">That's the year. All ${CONFIG.DAYS} days are behind you.</div>`);
+  banners.push(statementBanners());
+  $('#today-banners').innerHTML = banners.join('');
+
+  $('#today-date').textContent = fmtLong(info.t);
+  $('#today-dayof').textContent = info.inYear ? `Day ${info.idx} of ${CONFIG.DAYS}` : info.before ? 'Not started yet' : 'Year complete';
+
+  // ---- Words card
+  const word = wordFor(info.shown);
+  $('#w-meta').textContent = `Word ${info.shown} of ${CONFIG.DAYS}`;
+  const wEl = $('#w-word');
+  wEl.textContent = word ?? 'no word set';
+  wEl.classList.toggle('is-missing', !word);
+  const fit = () => fitWord(wEl, $('#w-wrap').clientWidth, 120, 96);
+  fit();
+  if (document.fonts) document.fonts.ready.then(fit);
+
+  const wRow = clip('word', info.shownDay);
+  tickLabels($('#w-tick'), info.inYear && !!wRow?.filmed, info.inYear, info.before ? 'Unlocks on 1 January' : 'The year is over');
+  if (wRow?.filmed && wRow.word_text && word && wRow.word_text !== word) {
+    $('.tick-text span', $('#w-tick')).textContent = `Filmed as \u201c${wRow.word_text}\u201d (statement now says \u201c${word}\u201d)`;
+  }
+
+  // Statement so far (word 1 → today's word)
+  const parts = [];
+  for (let i = 1; i <= info.shown; i++) {
+    const w = wordFor(i);
+    if (!w) continue;
+    const cls = i === info.shown ? 'current' : (info.inYear && !isFilmed('word', isoOfIndex(i)) ? 'missed' : '');
+    parts.push(`<span class="w ${cls}">${esc(w)}</span>`);
+  }
+  $('#w-sofar-text').innerHTML = parts.join(' ');
+  $('#w-sofar-label').textContent = info.shown === 1 ? 'Statement so far (1 word)' : `Statement so far (${info.shown} words)`;
+  const box = $('#w-sofar-text');
+  requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+
+  // ---- Thoughts card
+  $('#t-meta').textContent = info.inYear ? fmtMed(info.t) : '';
+  const tRow = info.inYear ? clip('thought', info.t) : null;
+  tickLabels($('#t-tick'), !!tRow?.filmed, info.inYear, info.before ? 'Unlocks on 1 January' : 'The year is over');
+  for (const [id, field] of [['#t-title', 'title'], ['#t-note', 'note']]) {
+    const el = $(id);
+    el.disabled = !info.inYear;
+    if (document.activeElement !== el) el.value = tRow?.[field] ?? '';
+  }
+}
+
+$('#w-tick').addEventListener('click', () => {
+  const info = todayInfo(); if (!info.inYear) return;
+  setFilmed('word', info.t, !isFilmed('word', info.t));
+});
+$('#t-tick').addEventListener('click', () => {
+  const info = todayInfo(); if (!info.inYear) return;
+  setFilmed('thought', info.t, !isFilmed('thought', info.t));
+});
+for (const [id, field] of [['#t-title', 'title'], ['#t-note', 'note']]) {
+  $(id).addEventListener('input', (e) => { const info = todayInfo(); if (info.inYear) scheduleText('thought', info.t, field, e.target.value); });
+  $(id).addEventListener('blur', flushAllText);
+}
+window.addEventListener('resize', () => { if (currentRoute === 'today') renderToday(); if (!$('#film').hidden) fitFilm(); });
+
+
+/* =====================================================================
+   FILM MODE
+   ===================================================================== */
+let wakeLock = null;
+function fitFilm() {
+  fitWord($('#film-word'), window.innerWidth * 0.9, window.innerHeight * 0.55, 600);
+}
+async function openFilm() {
+  const info = todayInfo();
+  const word = wordFor(info.shown);
+  $('#film-word').textContent = word ?? '—';
+  $('#film-meta').textContent = `Word ${info.shown} of ${CONFIG.DAYS}`;
+  $('#film').hidden = false;
+  fitFilm();
+  if (document.fonts) document.fonts.ready.then(fitFilm);
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (_) { /* not supported: fine */ }
+  // Real full screen on laptops (iPhone home-screen apps are already full screen)
+  const f = $('#film');
+  if (matchMedia('(hover: hover)').matches && f.requestFullscreen) f.requestFullscreen().catch(() => {});
+}
+function closeFilm() {
+  $('#film').hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+$('#w-film').addEventListener('click', openFilm);
+$('#film').addEventListener('click', closeFilm);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#film').hidden) closeFilm(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && !$('#film').hidden) fitFilm(); });
+
+
+/* =====================================================================
+   HISTORY (year grid)
+   ===================================================================== */
+function cellState(project, day, t) {
+  if (day > t) return 'future';
+  return isFilmed(project, day) ? 'filmed' : 'missed';
+}
+
+function renderHistory() {
+  const proj = state.histProject;
+  $$('.seg button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.proj === proj)));
+  const t = today();
+
+  // Group the 365 days by month
+  const months = [];
+  for (let i = 1; i <= CONFIG.DAYS; i++) {
+    const day = isoOfIndex(i);
+    const key = day.slice(0, 7);
+    if (!months.length || months[months.length - 1].key !== key) months.push({ key, days: [] });
+    months[months.length - 1].days.push(day);
+  }
+
+  let filmedCount = 0, pastCount = 0;
+  const html = months.map(({ key, days }) => {
+    const first = days[0];
+    const lead = (new Date(isoToUTC(first)).getUTCDay() + 6) % 7; // Monday-first weeks
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push('<span class="cell blank"></span>');
+    for (const day of days) {
+      const s = cellState(proj, day, t);
+      if (s !== 'future') pastCount++;
+      if (s === 'filmed') filmedCount++;
+      const n = dayIndex(day);
+      const label = `${fmtLong(day)}${proj === 'word' ? `, word ${n}` : ''}: ${s === 'future' ? 'to come' : s === 'filmed' ? 'filmed' : 'not filmed'}`;
+      cells.push(`<button type="button" class="cell ${s}${day === t ? ' today' : ''}" data-day="${day}" aria-label="${esc(label)}">${Number(day.slice(8))}</button>`);
+    }
+    return `<div class="month"><h3>${fmt(first, { month: 'long' })}</h3><div class="month-grid">` +
+      ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<span class="wd">${d}</span>`).join('') +
+      cells.join('') + '</div></div>';
+  }).join('');
+  $('#hist-year').innerHTML = html;
+  $('#hist-summary').textContent = pastCount
+    ? `${filmedCount} of ${pastCount} ${pastCount === 1 ? 'day' : 'days'} filmed so far.`
+    : 'Nothing to show yet — the year starts on 1 January.';
+}
+$$('.seg button').forEach((b) => b.addEventListener('click', () => { state.histProject = b.dataset.proj; renderHistory(); }));
+$('#hist-year').addEventListener('click', (e) => {
+  const c = e.target.closest('.cell[data-day]');
+  if (c) openDay(state.histProject, c.dataset.day);
+});
+
+
+/* =====================================================================
+   DAY EDITOR (bottom sheet) — used by History and Fortnights
+   ===================================================================== */
+let sheetCtx = null;
+function openDay(project, day) {
+  sheetCtx = { project, day };
+  renderSheet();
+  $('#sheet-back').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet() {
+  flushAllText();
+  $('#sheet-back').hidden = true;
+  document.body.style.overflow = '';
+  sheetCtx = null;
+  renderCurrent();
+}
+function renderSheet() {
+  const { project, day } = sheetCtx;
+  const n = dayIndex(day);
+  const future = day > today();
+  const row = clip(project, day);
+  const word = wordFor(n);
+  let html = `<div class="sheet-grip"></div><div class="sheet-head"><div>
+    <p class="eyebrow">${project === 'word' ? 'Words' : 'Thoughts'} · Day ${n} of ${CONFIG.DAYS}</p>
+    <h2 id="sheet-title">${esc(fmtLong(day))}</h2></div>
+    <button class="iconbtn" type="button" data-close aria-label="Close">${CLOSE_SVG}</button></div>`;
+
+  if (project === 'word') {
+    html += `<p class="muted" style="margin:10px 0 0">Word ${n}</p>
+      <div class="bigword-wrap" id="sheet-wrap" style="padding-top:4px"><span class="bigword${word ? '' : ' is-missing'}" id="sheet-word">${esc(word ?? 'no word set')}</span></div>`;
+    if (row?.filmed && row.word_text && row.word_text !== word) {
+      html += `<div class="banner">You filmed this day as <strong>\u201c${esc(row.word_text)}\u201d</strong>. The statement now says \u201c${esc(word ?? '—')}\u201d.</div>`;
+    }
+  }
+  if (future) {
+    html += `<p class="muted">This day hasn't happened yet.</p>`;
+  } else {
+    const filmed = !!row?.filmed;
+    html += `<button class="tick" type="button" data-toggle aria-pressed="${filmed}" style="margin:8px 0 16px">
+      <span class="tick-circle">${CHECK_SVG}</span>
+      <span class="tick-text"><strong>${filmed ? 'Filmed' : 'Not filmed'}</strong><span>${filmed ? 'Tap to undo' : 'Tap to mark as filmed'}</span></span></button>`;
+    if (project === 'thought') {
+      html += `<label class="field"><span>Title</span><input type="text" data-field="title" maxlength="140" value="${esc(row?.title ?? '')}"></label>`;
+    }
+    html += `<label class="field"><span>Note</span><textarea data-field="note" rows="3" maxlength="2000">${esc(row?.note ?? '')}</textarea></label>`;
+  }
+  $('#sheet').innerHTML = html;
+  if (project === 'word') {
+    const fit = () => { const w = $('#sheet-word'); if (w) fitWord(w, $('#sheet-wrap').clientWidth, 110, 84); };
+    requestAnimationFrame(fit);
+  }
+}
+$('#sheet-back').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget || e.target.closest('[data-close]')) return closeSheet();
+  if (e.target.closest('[data-toggle]') && sheetCtx) {
+    const { project, day } = sheetCtx;
+    setFilmed(project, day, !isFilmed(project, day));
+    renderSheet();
+  }
+});
+$('#sheet-back').addEventListener('input', (e) => {
+  const f = e.target.dataset.field;
+  if (f && sheetCtx) scheduleText(sheetCtx.project, sheetCtx.day, f, e.target.value);
+});
+$('#sheet-back').addEventListener('focusout', flushAllText);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet-back').hidden) closeSheet(); });
+
+
+/* =====================================================================
+   FORTNIGHTS
+   26 fortnights from 1 Jan. 26 × 14 = 364, so the last one also takes
+   31 December and has 15 days.
+   ===================================================================== */
+function fortnightGroups() {
+  const n = Math.floor(CONFIG.DAYS / 14);
+  return Array.from({ length: n }, (_, f) => {
+    const start = f * 14 + 1;
+    const end = f === n - 1 ? CONFIG.DAYS : start + 13;
+    return { num: f + 1, start, end };
+  });
+}
+
+function renderFortnights(entering) {
+  const t = today();
+  const tIdx = dayIndex(t);
+  const groups = fortnightGroups();
+  if (entering && !state.openFortnights.size) {
+    const cur = groups.find((g) => tIdx >= g.start && tIdx <= g.end) || (tIdx < 1 ? groups[0] : groups[groups.length - 1]);
+    state.openFortnights.add(cur.num);
+  }
+  $('#fn-list').innerHTML = groups.map((g) => {
+    const days = [];
+    for (let i = g.start; i <= g.end; i++) days.push(isoOfIndex(i));
+    const filmed = days.filter((d) => isFilmed('thought', d)).length;
+    const isFuture = days[0] > t;
+    const dots = days.map((d) => `<i class="${cellState('thought', d, t)}"></i>`).join('');
+    const items = days.map((d) => {
+      const s = cellState('thought', d, t);
+      const title = clip('thought', d)?.title?.trim();
+      return `<li><button type="button" data-day="${d}">
+        <span class="mark ${s}">${s === 'filmed' ? CHECK_SVG : ''}</span>
+        <span class="d">${esc(fmtMed(d))}</span>
+        <span class="t${title ? '' : ' empty'}">${title ? esc(title) : (s === 'future' ? '' : 'No title')}</span></button></li>`;
+    }).join('');
+    return `<details class="fn${isFuture ? ' is-future' : ''}" data-num="${g.num}"${state.openFortnights.has(g.num) ? ' open' : ''}>
+      <summary>
+        <div class="fn-top"><span class="fn-title">Fortnight ${g.num}</span>
+          <span class="fn-count"><strong>${filmed}</strong> of ${days.length} filmed</span></div>
+        <div class="fn-dates">${esc(fmtShort(days[0]))} – ${esc(fmtShort(days[days.length - 1]))}</div>
+        <div class="fn-dots" aria-hidden="true">${dots}</div>
+      </summary>
+      <ul class="fn-list">${items}</ul>
+      <div class="fn-foot"><button class="linkbtn" type="button" data-copy="${g.num}">Copy this list</button></div>
+    </details>`;
+  }).join('');
+  if (entering) {
+    const open = $(`#fn-list details[open]`);
+    if (open && tIdx > 14) requestAnimationFrame(() => open.scrollIntoView({ block: 'start' }));
+  }
+}
+$('#fn-list').addEventListener('toggle', (e) => {
+  const d = e.target.closest('details.fn'); if (!d) return;
+  const n = Number(d.dataset.num);
+  if (d.open) state.openFortnights.add(n); else state.openFortnights.delete(n);
+}, true);
+$('#fn-list').addEventListener('click', async (e) => {
+  const dayBtn = e.target.closest('button[data-day]');
+  if (dayBtn) return openDay('thought', dayBtn.dataset.day);
+  const copyBtn = e.target.closest('[data-copy]');
+  if (copyBtn) {
+    const g = fortnightGroups()[Number(copyBtn.dataset.copy) - 1];
+    const lines = [`Fortnight ${g.num} (${fmtShort(isoOfIndex(g.start))} – ${fmtShort(isoOfIndex(g.end))} ${isoOfIndex(g.end).slice(0, 4)})`];
+    for (let i = g.start; i <= g.end; i++) {
+      const d = isoOfIndex(i), r = clip('thought', d);
+      lines.push(`${r?.filmed ? '✓' : '✗'} ${fmtMed(d)}${r?.title ? ' — ' + r.title : ''}`);
+    }
+    try { await navigator.clipboard.writeText(lines.join('\n')); toast('Copied.'); }
+    catch (_) { toast('Couldn\u2019t copy on this device.'); }
+  }
+});
+
+
+/* =====================================================================
+   MORE
+   ===================================================================== */
+function renderMore() {
+  const n = state.statement.words.length;
+  $('#more-st').textContent = state.statement.isPlaceholder ? 'Placeholder — paste yours' : `${n} words${n === CONFIG.DAYS ? ' ✓' : ' — needs ' + CONFIG.DAYS}`;
+  $('#more-user').textContent = state.user?.email ? `Signed in as ${state.user.email}` : '';
+  $('#test-clear').hidden = !(melbourneToday() < CONFIG.START_DATE);
+}
+
+$('#signout-btn').addEventListener('click', async () => {
+  flushAllText();
+  if (failed.size && !(await ask('Unsaved changes', '<p>Some changes haven\u2019t saved yet. Sign out anyway and lose them?</p>', 'Sign out'))) return;
+  await sb.auth.signOut();
+  state.user = null; failed.clear();
+  showView('signin');
+});
+
+$('#clear-btn').addEventListener('click', async () => {
+  if (!(melbourneToday() < CONFIG.START_DATE)) return;
+  const ok = await ask('Clear test data?', '<p>This deletes every tick, title and note in Daily (both projects). Your statement is kept. This can\u2019t be undone.</p>', 'Delete test data');
+  if (!ok) return;
+  const { error } = await sb.from('daily_clips').delete().eq('user_id', state.user.id);
+  if (error) return toast('Couldn\u2019t clear: ' + error.message, 5000);
+  state.clips = { thought: new Map(), word: new Map() };
+  toast('Test data cleared.');
+});
+
+/* ---- Export / import */
+$('#export-btn').addEventListener('click', () => {
+  flushAllText();
+  const clips = [];
+  for (const p of ['thought', 'word']) for (const r of state.clips[p].values()) {
+    clips.push({ project: r.project, day: r.day, word_number: r.word_number ?? null, word_text: r.word_text ?? null, filmed: !!r.filmed, title: r.title ?? '', note: r.note ?? '', updated_at: r.updated_at ?? null });
+  }
+  clips.sort((a, b) => (a.day + a.project).localeCompare(b.day + b.project));
+  const data = {
+    app: 'Daily', format: 1, exported_at: new Date().toISOString(),
+    timezone: CONFIG.TIMEZONE, start_date: CONFIG.START_DATE,
+    statement: state.statement.isPlaceholder ? null : state.statement.text,
+    clips,
+  };
+  download(`daily-backup-${melbourneToday()}.json`, JSON.stringify(data, null, 2), 'application/json');
+});
+
+$('#import-btn').addEventListener('click', () => $('#import-file').click());
+$('#import-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (_) { return ask('Can\u2019t read that file', '<p>It isn\u2019t valid JSON.</p>', 'OK', null); }
+  if (!data || data.app !== 'Daily' || !Array.isArray(data.clips)) return ask('Not a Daily backup', '<p>That file doesn\u2019t look like a Daily export.</p>', 'OK', null);
+
+  const rows = [], skipped = [];
+  for (const c of data.clips) {
+    const okDay = typeof c.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.day);
+    const n = okDay ? dayIndex(c.day) : 0;
+    if (!okDay || !['thought', 'word'].includes(c.project) || n < 1 || n > CONFIG.DAYS) { skipped.push(c); continue; }
+    rows.push({
+      user_id: state.user.id, project: c.project, day: c.day,
+      word_number: c.project === 'word' ? n : null,
+      word_text: c.project === 'word' ? (c.word_text ?? null) : null,
+      filmed: !!c.filmed, title: String(c.title ?? ''), note: String(c.note ?? ''),
+    });
+  }
+  const hasStatement = typeof data.statement === 'string' && data.statement.trim();
+  const ok = await ask('Import this backup?',
+    `<p>From ${esc(data.exported_at ? new Date(data.exported_at).toLocaleString('en-AU') : 'an unknown date')}:</p>
+     <ul><li>${rows.length} day${rows.length === 1 ? '' : 's'} of clips — each replaces that day here</li>
+     <li>${hasStatement ? 'the statement — replaces your current one' : 'no statement (yours is kept)'}</li>
+     ${skipped.length ? `<li>${skipped.length} entr${skipped.length === 1 ? 'y' : 'ies'} skipped (outside 2027 or malformed)</li>` : ''}</ul>
+     <p>Days that aren't in the file are left alone.</p>`, 'Import');
+  if (!ok) return;
+
+  try {
+    for (let i = 0; i < rows.length; i += 500) {
+      const { error } = await sb.from('daily_clips').upsert(rows.slice(i, i + 500), { onConflict: 'user_id,project,day' });
+      if (error) throw error;
+    }
+    if (hasStatement) {
+      const { error } = await sb.from('daily_statement').upsert({ user_id: state.user.id, statement_text: data.statement, start_date: CONFIG.START_DATE }, { onConflict: 'user_id' });
+      if (error) throw error;
+    }
+    await loadAll();
+    renderCurrent();
+    toast('Imported.');
+  } catch (err) {
+    ask('Import didn\u2019t finish', `<p>${esc(err.message || err)}</p><p>Some rows may have been saved. It\u2019s safe to import the same file again.</p>`, 'OK', null);
+  }
+});
+
+function download(filename, text, type) {
+  const blob = new Blob([text], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 20000);
+}
+
+
+/* =====================================================================
+   STATEMENT SETTINGS
+   ===================================================================== */
+function loadStatementEditor() {
+  $('#st-text').value = state.statement.text;
+  updateStatementEditor();
+}
+function updateStatementEditor() {
+  const text = $('#st-text').value;
+  const { words, ignored } = parseStatement(text);
+  const n = words.length;
+  const c = $('#st-count');
+  if (n === CONFIG.DAYS) { c.className = 'count ok'; c.textContent = `${n} words ✓`; }
+  else { c.className = 'count bad'; c.textContent = `${n} words — needs exactly ${CONFIG.DAYS} (${n < CONFIG.DAYS ? CONFIG.DAYS - n + ' short' : n - CONFIG.DAYS + ' too many'})`; }
+
+  $('#st-ignored').innerHTML = ignored.length
+    ? `<div class="banner"><strong>Ignored ${ignored.length} punctuation-only bit${ignored.length === 1 ? '' : 's'}</strong> (not counted as words):<div class="chips">` +
+      ignored.slice(0, 30).map((x) => `<code>${esc(x.token)}</code><span class="small">${x.afterWord ? 'after word ' + x.afterWord : 'at the start'}</span>`).join('') +
+      (ignored.length > 30 ? `<span class="small">…and ${ignored.length - 30} more</span>` : '') + '</div></div>'
+    : '';
+  $('#st-preview').innerHTML = n ? `Day 1: <strong>${esc(words[0])}</strong> · Day ${Math.min(n, CONFIG.DAYS)}: <strong>${esc(words[Math.min(n, CONFIG.DAYS) - 1])}</strong>` : '';
+  $('#st-banners').innerHTML = state.statement.isPlaceholder && text === PLACEHOLDER
+    ? '<div class="banner"><strong>This is placeholder text.</strong> Select all of it and paste your statement over the top.</div>' : '';
+
+  const dirty = text !== state.statement.text || (state.statement.isPlaceholder && text !== PLACEHOLDER);
+  $('#st-save').disabled = !dirty || !text.trim();
+  $('#st-revert').disabled = text === state.statement.text;
+}
+$('#st-text').addEventListener('input', updateStatementEditor);
+$('#st-revert').addEventListener('click', loadStatementEditor);
+
+$('#st-save').addEventListener('click', async () => {
+  const text = $('#st-text').value;
+  const { words } = parseStatement(text);
+  if (words.length !== CONFIG.DAYS) {
+    const ok = await ask(`${words.length} words, not ${CONFIG.DAYS}`, `<p>Your statement has ${words.length} words. ${words.length < CONFIG.DAYS ? 'Days after ' + words.length + ' won\u2019t have a word.' : 'Words after ' + CONFIG.DAYS + ' won\u2019t be used.'} Save anyway?</p>`, 'Save anyway');
+    if (!ok) return;
+  }
+  // Which already-filmed days would now show a different word?
+  const changes = [];
+  for (const r of state.clips.word.values()) {
+    if (!r.filmed) continue;
+    const n = r.word_number || dayIndex(r.day);
+    const was = r.word_text ?? wordFor(n);
+    const now = words[n - 1] ?? null;
+    if (was !== now) changes.push({ n, day: r.day, was, now });
+  }
+  changes.sort((a, b) => a.n - b.n);
+  if (changes.length) {
+    const list = changes.slice(0, 40).map((c) => `<li>Word ${c.n} (${esc(fmtShort(c.day))}): filmed \u201c${esc(c.was ?? '—')}\u201d, now \u201c${esc(c.now ?? '—')}\u201d</li>`).join('');
+    const ok = await ask(`${changes.length} filmed ${changes.length === 1 ? 'day changes' : 'days change'}`,
+      `<p>You've already filmed ${changes.length === 1 ? 'this day' : 'these days'}, and the new statement has a different word there:</p><ul>${list}</ul>` +
+      (changes.length > 40 ? `<p>…and ${changes.length - 40} more.</p>` : '') +
+      `<p>The ticks stay, and History will show what you actually filmed. You may want to re-film.</p>`, 'Save anyway');
+    if (!ok) return;
+  }
+  const btn = $('#st-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  const { error } = await sb.from('daily_statement').upsert({ user_id: state.user.id, statement_text: text, start_date: CONFIG.START_DATE }, { onConflict: 'user_id' });
+  btn.textContent = 'Save statement';
+  if (error) {
+    btn.disabled = false;
+    return ask('Statement not saved', `<p>${esc(error.message)}</p><p>Your text is still in the box. Check your connection and try again.</p>`, 'OK', null);
+  }
+  setStatement(text, false);
+  updateStatementEditor();
+  ask('Statement saved', '<p>If you\u2019ve already imported your Words reminders, download and import them again so the calendar shows the new words.</p>', 'Got it', null);
+});
+
+
+/* =====================================================================
+   REMINDERS — building .ics calendar files in the browser
+   ===================================================================== */
+const TZ = CONFIG.TIMEZONE;
+const VTIMEZONE = [ // Melbourne: AEDT (+11) from the first Sunday in October, AEST (+10) from the first Sunday in April
+  'BEGIN:VTIMEZONE', `TZID:${TZ}`, `X-LIC-LOCATION:${TZ}`,
+  'BEGIN:STANDARD', 'TZOFFSETFROM:+1100', 'TZOFFSETTO:+1000', 'TZNAME:AEST', 'DTSTART:19700405T030000', 'RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU', 'END:STANDARD',
+  'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+1000', 'TZOFFSETTO:+1100', 'TZNAME:AEDT', 'DTSTART:19701004T020000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=1SU', 'END:DAYLIGHT',
+  'END:VTIMEZONE',
+];
+const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const icsLocal = (iso, hhmm) => iso.replace(/-/g, '') + 'T' + hhmm.replace(':', '') + '00';
+
+/** Lines longer than 75 bytes must be folded (wrapped) for calendar apps. */
+function foldLine(line) {
+  const enc = new TextEncoder();
+  if (enc.encode(line).length <= 75) return line;
+  const out = [];
+  let cur = '', bytes = 0;
+  for (const ch of line) {
+    const b = enc.encode(ch).length;
+    if (bytes + b > 75) { out.push(cur); cur = ' ' + ch; bytes = 1 + b; }
+    else { cur += ch; bytes += b; }
+  }
+  out.push(cur);
+  return out.join('\r\n');
+}
+
+function plusMinutes(iso, hhmm, mins) {
+  let [h, m] = hhmm.split(':').map(Number);
+  let total = h * 60 + m + mins, day = iso;
+  while (total >= 1440) { total -= 1440; day = addDays(day, 1); }
+  return [day, `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`];
+}
+
+function vevent({ uid, day, time, summary, description, rrule, stamp, seq }) {
+  const [endDay, endTime] = plusMinutes(day, time, 15);
+  const L = [
+    'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${stamp}`, `SEQUENCE:${seq}`,
+    `DTSTART;TZID=${TZ}:${icsLocal(day, time)}`, `DTEND;TZID=${TZ}:${icsLocal(endDay, endTime)}`,
+  ];
+  if (rrule) L.push(`RRULE:${rrule}`);
+  L.push(`SUMMARY:${icsText(summary)}`);
+  if (description) L.push(`DESCRIPTION:${icsText(description)}`);
+  L.push('CATEGORIES:Daily', 'TRANSP:TRANSPARENT', 'STATUS:CONFIRMED',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(summary)}`, 'TRIGGER:PT0S', 'END:VALARM',
+    'END:VEVENT');
+  return L;
+}
+
+function calendarFile(name, eventLines) {
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//geordie.lol//Daily//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    `X-WR-CALNAME:${icsText(name)}`, `X-WR-TIMEZONE:${TZ}`,
+    ...VTIMEZONE, ...eventLines, 'END:VCALENDAR',
+  ];
+  return lines.map(foldLine).join('\r\n') + '\r\n';
+}
+
+function icsStampAndSeq() {
+  const now = new Date();
+  return {
+    stamp: now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''),
+    seq: Math.floor((now.getTime() - Date.UTC(2026, 0, 1)) / 60000), // grows every minute, so newer files win
+  };
+}
+const remTimes = () => ({ am: $('#rem-am').value || '08:00', pm: $('#rem-pm').value || '20:00' });
+
+function buildThoughtsIcs() {
+  const { am, pm } = remTimes();
+  const { stamp, seq } = icsStampAndSeq();
+  const rrule = `FREQ=DAILY;COUNT=${CONFIG.DAYS}`;
+  return calendarFile('Daily — Thoughts', [
+    ...vevent({ uid: 'daily-thoughts-am@geordie.lol', day: CONFIG.START_DATE, time: am, summary: 'Film today\u2019s thought', rrule, stamp, seq }),
+    ...vevent({ uid: 'daily-thoughts-pm@geordie.lol', day: CONFIG.START_DATE, time: pm, summary: 'Still unfilmed? Today\u2019s thought', rrule, stamp, seq }),
+  ]);
+}
+
+function buildWordsIcs() {
+  const { am, pm } = remTimes();
+  const { stamp, seq } = icsStampAndSeq();
+  const events = [];
+  for (let n = 1; n <= CONFIG.DAYS; n++) {
+    const day = isoOfIndex(n);
+    const w = wordFor(n);
+    const before = [];
+    for (let i = Math.max(1, n - 6); i < n; i++) if (wordFor(i)) before.push(wordFor(i));
+    const after = [];
+    for (let i = n + 1; i <= Math.min(CONFIG.DAYS, n + 3); i++) if (wordFor(i)) after.push(wordFor(i));
+    const context = w ? `${n > 1 ? '…' : ''}${before.join(' ')} [${w}] ${after.join(' ')}${n < CONFIG.DAYS ? '…' : ''}`.trim() : '';
+    const num = String(n).padStart(3, '0');
+    events.push(...vevent({
+      uid: `daily-word-${num}-am@geordie.lol`, day, time: am, stamp, seq,
+      summary: w ? `Film word ${n}: '${w}'` : `Film word ${n}: (no word set)`,
+      description: w ? `Word ${n} of ${CONFIG.DAYS}.\n${context}` : 'Your statement has no word for this day yet.',
+    }));
+    events.push(...vevent({
+      uid: `daily-word-${num}-pm@geordie.lol`, day, time: pm, stamp, seq,
+      summary: `Still unfilmed? Word ${n}`,
+      description: w ? `Word ${n}: ${w}` : '',
+    }));
+  }
+  return calendarFile('Daily — Words', events);
+}
+
+function renderReminders() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('daily.reminderTimes') || 'null');
+    if (saved && document.activeElement?.type !== 'time') { $('#rem-am').value = saved.am; $('#rem-pm').value = saved.pm; }
+  } catch (_) { /* private mode etc. */ }
+  const w = wordFor(47);
+  $('#rem-example').textContent = `\u201cFilm word 47: '${w ?? '…'}'\u201d`;
+  $('#rem-banners').innerHTML = statementBanners();
+}
+for (const id of ['#rem-am', '#rem-pm']) {
+  $(id).addEventListener('change', () => {
+    try { localStorage.setItem('daily.reminderTimes', JSON.stringify(remTimes())); } catch (_) {}
+  });
+}
+$('#ics-thoughts').addEventListener('click', () => {
+  download('daily-thoughts.ics', buildThoughtsIcs(), 'text/calendar;charset=utf-8');
+});
+$('#ics-words').addEventListener('click', async () => {
+  const n = state.statement.words.length;
+  if (state.statement.isPlaceholder || n !== CONFIG.DAYS) {
+    const why = state.statement.isPlaceholder ? 'You\u2019re still using the placeholder statement, so the events will say lorem ipsum.' : `Your statement has ${n} words, not ${CONFIG.DAYS}.`;
+    if (!(await ask('Download anyway?', `<p>${why}</p>`, 'Download anyway'))) return;
+  }
+  download('daily-words.ics', buildWordsIcs(), 'text/calendar;charset=utf-8');
+});
+
+
+/* =====================================================================
+   PROMPTS (the question bank)
+   ===================================================================== */
+const PROMPTS = [
+  'What\u2019s something you believed a year ago that you don\u2019t any more?',
+  'What did you notice today that nobody else seemed to?',
+  'What\u2019s a small thing that made today better?',
+  'Describe a sound you heard today.',
+  'What are you avoiding at the moment, and why?',
+  'What\u2019s a question you\u2019d love someone to ask you?',
+  'Who taught you something without meaning to?',
+  'What does home feel like right now?',
+  'What are you looking forward to that isn\u2019t in the calendar?',
+  'What would you tell yourself from a week ago?',
+  'What\u2019s an opinion you hold that you can\u2019t quite defend?',
+  'What\u2019s the best thing you ate this week, and who were you with?',
+  'What\u2019s a word you\u2019ve been overusing lately?',
+  'What does rest look like for you at the moment?',
+  'Describe the light where you are right now.',
+  'What have you changed your mind about recently?',
+  'What are you proud of that nobody else would notice?',
+  'What\u2019s a rule you live by that you made up yourself?',
+  'What\u2019s a memory that keeps surfacing lately?',
+  'What are you curious about but haven\u2019t looked into yet?',
+  'What would make tomorrow a good day?',
+  'What\u2019s a compliment you still remember?',
+  'Who are you missing right now?',
+  'What\u2019s taking up the most room in your head today?',
+  'What\u2019s a skill you\u2019d like to have by the end of the year?',
+  'What was the last thing that made you laugh properly?',
+  'Where would you go back to tomorrow if you could?',
+  'What do you wish you\u2019d said in a recent conversation?',
+  'What\u2019s something ordinary you\u2019d miss if it vanished?',
+  'What do you usually take for granted that you\u2019re grateful for today?',
+  'What\u2019s a small risk you could take this week?',
+  'What\u2019s a mistake that taught you something lately?',
+  'What\u2019s the most interesting thing someone told you this week?',
+  'What did you do today purely for yourself?',
+  'What book, film or song has been keeping you company lately?',
+  'What did you used to love doing that you\u2019ve stopped?',
+  'Describe this week in three words, then explain them.',
+  'What habit are you trying to build, and how\u2019s it going?',
+  'What decision are you putting off?',
+  'What\u2019s the kindest thing you saw today?',
+  'What would you like to understand better about yourself?',
+  'If today were a scene in a play, what would the stage directions say?',
+  'What\u2019s a smell that takes you somewhere?',
+  'What are you quietly good at?',
+  'What does a perfect ordinary Tuesday look like?',
+  'What are you holding onto that you could let go of?',
+  'What question can\u2019t you stop thinking about?',
+  'What would you do with a free afternoon tomorrow?',
+  'What do you believe about people in general?',
+  'What did you want to be as a kid, and what\u2019s left of that now?',
+  'What\u2019s a moment from today you\u2019d like to remember?',
+  'What\u2019s frustrating you right now, and what\u2019s underneath it?',
+  'How does your body feel today, and what\u2019s it telling you?',
+  'What have you started noticing more as you\u2019ve got older?',
+  'What\u2019s the best advice you\u2019ve ignored?',
+  'What\u2019s a tradition you\u2019d like to start?',
+  'When did you last feel really capable?',
+  'What are you unsure about, and is that okay?',
+  'Describe someone you saw today but didn\u2019t speak to.',
+  'What does a good conversation need?',
+  'What would you like to make this year?',
+  'What do you do differently from most people?',
+  'What\u2019s the weather doing, and does it match your mood?',
+  'What would you like more of this month?',
+  'What would you like to say to someone, but probably won\u2019t?',
+  'Which part of today dragged, and which part flew?',
+  'What have you been wrong about this year?',
+  'What did you learn today, however small?',
+  'What\u2019s a boundary you\u2019ve set recently, or need to?',
+  'What\u2019s the most beautiful thing you\u2019ve seen this week?',
+  'Which version of you only comes out with certain people?',
+  'What would you like to be doing exactly a year from now?',
+  'What would count as success this week?',
+  'What are you putting more care into lately?',
+  'Tell the story of an object that\u2019s near you right now.',
+  'What are you waiting for?',
+  'What\u2019s an idea you had recently that you haven\u2019t done anything with?',
+  'What are you making peace with?',
+  'When did you last feel like a complete beginner?',
+  'What\u2019s one thing you\u2019d like to remember about right now?',
+];
+let promptDeck = [], lastPrompt = -1;
+function nextPrompt() {
+  if (!promptDeck.length) {
+    promptDeck = PROMPTS.map((_, i) => i);
+    for (let i = promptDeck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [promptDeck[i], promptDeck[j]] = [promptDeck[j], promptDeck[i]]; }
+    if (promptDeck[promptDeck.length - 1] === lastPrompt) promptDeck.unshift(promptDeck.pop());
+  }
+  lastPrompt = promptDeck.pop();
+  $('#prompt-text').textContent = PROMPTS[lastPrompt];
+}
+$('#prompt-next').addEventListener('click', nextPrompt);
+
+
+/* =====================================================================
+   SIGN IN / PASSWORD RESET
+   ===================================================================== */
+$('#signin-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#signin-email').value.trim();
+  const password = $('#signin-password').value;
+  const msg = $('#signin-msg');
+  msg.className = 'msg';
+  if (!email || !password) { msg.textContent = 'Type your email and password.'; return; }
+  $('#signin-btn').disabled = true; msg.textContent = 'Signing in…';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  $('#signin-btn').disabled = false;
+  if (error) {
+    msg.className = 'msg error';
+    msg.textContent = /invalid/i.test(error.message) ? 'That email and password don\u2019t match.' : error.message;
+    return;
+  }
+  msg.textContent = '';
+  $('#signin-password').value = '';
+  await onSignedIn(data.session);
+});
+
+$('#forgot-btn').addEventListener('click', async () => {
+  const email = $('#signin-email').value.trim();
+  const msg = $('#signin-msg');
+  if (!email) { msg.className = 'msg error'; msg.textContent = 'Type your email above first, then tap \u201cForgot password?\u201d again.'; return; }
+  msg.className = 'msg'; msg.textContent = 'Sending…';
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: CONFIG.SITE_URL });
+  if (error) { msg.className = 'msg error'; msg.textContent = error.message; return; }
+  msg.textContent = 'If that email has an account, a reset link is on its way. Open it on this device.';
+});
+
+$('#recovery-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const p1 = $('#new-pass-1').value, p2 = $('#new-pass-2').value;
+  const msg = $('#recovery-msg');
+  msg.className = 'msg error';
+  if (p1.length < 6) { msg.textContent = 'Use at least 6 characters.'; return; }
+  if (p1 !== p2) { msg.textContent = 'Those two don\u2019t match.'; return; }
+  msg.className = 'msg'; msg.textContent = 'Saving…';
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  if (error) { msg.className = 'msg error'; msg.textContent = error.message; return; }
+  msg.textContent = '';
+  state.recovering = false;
+  history.replaceState(null, '', location.pathname + location.search + '#today');
+  const { data } = await sb.auth.getSession();
+  toast('Password changed.');
+  if (data.session) await onSignedIn(data.session); else showView('signin');
+});
+
+async function onSignedIn(session) {
+  state.user = session.user;
+  showView('loading');
+  try {
+    await loadAll();
+  } catch (err) {
+    console.error(err);
+    const offline = navigator.onLine === false;
+    const missingTable = /daily_(clips|statement)/.test(err.message || '') && /(does not exist|schema cache|not find)/i.test(err.message || '');
+    showProblem(
+      offline ? 'You\u2019re offline' : 'Couldn\u2019t load your data',
+      missingTable ? 'The Daily tables aren\u2019t in Supabase yet. Run <strong>schema.sql</strong> in the Supabase SQL Editor (see the setup guide), then try again.'
+        : offline ? 'Daily needs a connection to load your days. Nothing has been changed.'
+        : `Supabase said: ${esc(err.message || err)}`,
+      () => onSignedIn(session));
+    return;
+  }
+  currentRoute = null;
+  route();
+}
+
+
+/* =====================================================================
+   KEEPING UP TO DATE: midnight rollover, coming back to the app
+   ===================================================================== */
+function checkDayChange() {
+  if (state.user && currentRoute && today() !== state.renderedDay && $('#sheet-back').hidden) renderCurrent();
+}
+setInterval(checkDayChange, 60000);
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { state.hiddenAt = Date.now(); flushAllText(); return; }
+  if (!state.user || !currentRoute) return;
+  checkDayChange();
+  // Back after more than a minute away? Fetch fresh data (unless something is mid-save or being edited).
+  const idle = !inflight && !failed.size && !textTimers.size && $('#sheet-back').hidden && currentRoute !== 'statement';
+  if (Date.now() - state.hiddenAt > 60000 && idle) {
+    try { await loadAll(); renderCurrent(); } catch (_) { /* keep what's on screen */ }
+  }
+});
+window.addEventListener('pagehide', flushAllText);
+window.addEventListener('online', () => { if (failed.size) retryFailed(); });
+
+
+/* =====================================================================
+   START UP
+   ===================================================================== */
+async function init() {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker not registered', err));
+  }
+  if (PRETEND_DATE) {
+    $('#pretend').hidden = false;
+    $('#pretend').textContent = `Pretending it\u2019s ${fmtLong(PRETEND_DATE)} · changes are saved for real`;
+  }
+  if (!CONFIGURED) {
+    return showProblem('Setup needed', 'Open <strong>daily/index.html</strong>, find the <strong>CONFIG</strong> block near the top of the script, and paste in your Supabase project URL and anon key (the same ones Yummers uses).');
+  }
+  if (!window.supabase) {
+    return showProblem('Couldn\u2019t load Supabase', 'The Supabase library didn\u2019t load. Check your connection and reload.', () => location.reload());
+  }
+
+  sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+  // Note: no awaiting Supabase inside this callback (it can lock up the client).
+  sb.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') { state.recovering = true; setTimeout(() => showView('recovery'), 0); }
+    if (event === 'SIGNED_OUT' && state.user) { state.user = null; setTimeout(() => showView('signin'), 0); }
+  });
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (RECOVERY_IN_URL) state.recovering = true;
+
+  if (state.recovering && session) return showView('recovery');
+  if (session) return onSignedIn(session);
+
+  showView('signin');
+  if (AUTH_ERROR_IN_URL) {
+    $('#signin-msg').className = 'msg error';
+    $('#signin-msg').textContent = /expired|invalid/i.test(AUTH_ERROR_IN_URL)
+      ? 'That reset link has expired or was already used. Type your email and tap \u201cForgot password?\u201d for a new one.'
+      : AUTH_ERROR_IN_URL;
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+}
+init();
+</script>
+</body>
+</html>
